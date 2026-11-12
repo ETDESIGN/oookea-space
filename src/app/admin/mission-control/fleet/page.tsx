@@ -24,6 +24,8 @@ import {
   Compass,
   Activity,
   Radar,
+  Layers,
+  PenTool,
 } from "lucide-react";
 import { api } from "../../../../../convex/_generated/api";
 import { Doc } from "../../../../../convex/_generated/dataModel";
@@ -81,6 +83,8 @@ const ICONS: Record<string, typeof Rocket> = {
   chart: LineChart,
   grid: LayoutGrid,
   compass: Compass,
+  layers: Layers,
+  penTool: PenTool,
 };
 
 function timeAgo(ts?: number) {
