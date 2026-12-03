@@ -44,9 +44,10 @@ export const actionQueue = q({
         .query("deliverables")
         .withIndex("by_project", (q) => q.eq("projectId", project._id))
         .collect();
-      const pending = deliverables.filter((d) => !d.approvalStatus && !d.completed);
+      // Only deliverables the studio explicitly opened for review count as the
+      // client's pending action; plain unbuilt items are our work, not his queue.
+      const pending = deliverables.filter((d) => d.approvalStatus === "pending");
       if (pending.length > 0 && project.status === "active") {
-        // Only surface when studio marked them ready (or no approvals exist yet — gentle nudge)
         actions.push({
           kind: "approval",
           title: `${pending.length} deliverable${pending.length > 1 ? "s" : ""} awaiting review`,

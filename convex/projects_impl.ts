@@ -120,3 +120,36 @@ export const toggleDeliverable = m({
   },
 });
 
+// Admin: rename a deliverable in place (copy corrections without recreating the row
+// and losing its approval history).
+export const renameDeliverable = m({
+  args: { token: v.string(), id: v.id("deliverables"), title: v.string() },
+  handler: async (ctx, { token, id, title }) => {
+    await requireAdmin(ctx, token);
+    const row = await ctx.db.get(id);
+    if (!row) throw new Error("Deliverable not found");
+    await ctx.db.patch(id, { title });
+    return true;
+  },
+});
+
+// Admin: delete an empty placeholder project. Refuses when deliverables or
+// invoices are attached, so real work can never be removed by accident.
+export const deleteProject = m({
+  args: { token: v.string(), id: v.id("projects") },
+  handler: async (ctx, { token, id }) => {
+    await requireAdmin(ctx, token);
+    const project = await ctx.db.get(id);
+    if (!project) throw new Error("Project not found");
+    const deliverables = await ctx.db
+      .query("deliverables")
+      .withIndex("by_project", (q) => q.eq("projectId", id))
+      .collect();
+    if (deliverables.length > 0) throw new Error("Project has deliverables");
+    const invoices = await ctx.db.query("invoices").collect();
+    if (invoices.some((i) => i.projectId === id)) throw new Error("Project has invoices");
+    await ctx.db.delete(id);
+    return true;
+  },
+});
+

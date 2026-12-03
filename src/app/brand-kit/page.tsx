@@ -11,32 +11,86 @@ import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Copy, Check, Type, Palette, Sparkles, ShieldCheck, Pencil, Plus, Trash2, Download } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {
+  Copy,
+  Check,
+  Type,
+  Palette,
+  Sparkles,
+  ShieldCheck,
+  Pencil,
+  Plus,
+  Trash2,
+  Download,
+  CheckCircle2,
+  XCircle,
+  ArrowUpRight,
+  Layers,
+  MessageSquareQuote,
+} from "lucide-react";
 
 /**
  * Brand Kit — per-client brand source of truth.
- * Editorial presentation; admins get an inline editor.
- * Copy-on-click hex chips everywhere.
+ * Editorial presentation: logo system, palette with WCAG contrast,
+ * live type specimens, voice, applications, files.
+ * Admins get an inline editor for the core fields.
  */
 
 type Color = { name: string; hex: string; usage?: string };
 type Font = { role: string; family: string; note?: string };
+type TypeStep = { name: string; size: string; weight: string; lineHeight: string; usage?: string };
+type LogoVariant = { label: string; url: string; bg?: string; note?: string };
+type VoiceTrait = { trait: string; meaning: string };
+type Application = { title: string; body: string };
+type AssetLink = { label: string; url: string; note?: string };
 
 type Kit = {
   _id: string;
   tagline?: string;
+  positioning?: string;
   primaryLogo?: string;
   primaryLogoName?: string;
   monoLogo?: string;
   monoLogoName?: string;
   logoLockupNote?: string;
+  logoVariants?: LogoVariant[];
   colors?: Color[];
   fonts?: Font[];
+  typeScale?: TypeStep[];
+  voiceTraits?: VoiceTrait[];
+  dos?: string[];
+  donts?: string[];
+  applications?: Application[];
+  assets?: AssetLink[];
   toneOfVoice?: string;
   usageNotes?: string;
 };
+
+/* ── WCAG 2.2 relative luminance + contrast ─────────────────────── */
+
+const INK = "#0B1220";
+
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  const s = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const n = parseInt(s.slice(0, 6) || "000000", 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function luminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const l1 = luminance(a);
+  const l2 = luminance(b);
+  const [hi, lo] = l1 > l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 function HexChip({ hex, name, usage }: Color) {
   const [copied, setCopied] = useState(false);
@@ -45,10 +99,12 @@ function HexChip({ hex, name, usage }: Color) {
     setCopied(true);
     setTimeout(() => setCopied(false), 1400);
   };
+  const onWhite = Math.round(contrast(hex, "#FFFFFF") * 100) / 100;
+  const onInk = Math.round(contrast(hex, INK) * 100) / 100;
   return (
     <button
       onClick={copy}
-      className="group flex flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-lg"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-lg"
       title={`Copy ${hex}`}
     >
       <span className="relative h-20 w-full" style={{ backgroundColor: hex }}>
@@ -61,11 +117,17 @@ function HexChip({ hex, name, usage }: Color) {
       <span className="flex items-center justify-between px-3 py-2">
         <span className="min-w-0">
           <span className="block truncate text-xs font-semibold text-foreground">{name}</span>
-          <span className="block font-mono text-[11px] uppercase text-muted-foreground">
-            {hex}
-          </span>
+          <span className="block font-mono text-[11px] uppercase text-muted-foreground">{hex}</span>
         </span>
         <Copy className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-foreground" />
+      </span>
+      <span className="flex flex-wrap gap-1 border-t border-border/60 px-2 py-1.5">
+        <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          on white {onWhite.toFixed(2)}:1
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+          on ink {onInk.toFixed(2)}:1
+        </span>
       </span>
       {usage && (
         <span className="border-t border-border/60 px-3 py-1.5 text-[10px] leading-snug text-muted-foreground">
@@ -73,6 +135,14 @@ function HexChip({ hex, name, usage }: Color) {
         </span>
       )}
     </button>
+  );
+}
+
+function SectionTitle({ icon: Icon, children }: { icon: React.ElementType; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+      <Icon className="h-4 w-4" /> {children}
+    </h2>
   );
 }
 
@@ -90,10 +160,10 @@ export default function BrandKitPage() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Partial<Kit>>({});
 
-  // ── editor helpers ──
   const startEdit = () => {
     setDraft({
       tagline: kit?.tagline ?? "",
+      positioning: kit?.positioning ?? "",
       logoLockupNote: kit?.logoLockupNote ?? "",
       colors: kit?.colors ?? [],
       fonts: kit?.fonts ?? [],
@@ -107,6 +177,7 @@ export default function BrandKitPage() {
     await upsert({
       token: sessionToken,
       tagline: draft.tagline || undefined,
+      positioning: draft.positioning || undefined,
       logoLockupNote: draft.logoLockupNote || undefined,
       colors: draft.colors && draft.colors.length ? draft.colors : undefined,
       fonts: draft.fonts && draft.fonts.length ? draft.fonts : undefined,
@@ -118,19 +189,24 @@ export default function BrandKitPage() {
   };
 
   const downloadAll = () => {
-    // simple brand reference sheet as text
     const lines = [
       `BRAND KIT — ${user?.company ?? user?.name ?? ""}`,
       kit?.tagline ? `Tagline: ${kit.tagline}` : "",
+      kit?.positioning ? `\nPOSITIONING\n${kit.positioning}` : "",
       "",
       "COLORS",
       ...(kit?.colors ?? []).map((c) => `- ${c.name}: ${c.hex}${c.usage ? ` (${c.usage})` : ""}`),
       "",
       "TYPOGRAPHY",
       ...(kit?.fonts ?? []).map((f) => `- ${f.role}: ${f.family}${f.note ? ` — ${f.note}` : ""}`),
-      "",
-      kit?.toneOfVoice ? `TONE OF VOICE\n${kit.toneOfVoice}` : "",
-      kit?.usageNotes ? `USAGE NOTES\n${kit.usageNotes}` : "",
+      ...(kit?.typeScale ?? []).map(
+        (t) => `- ${t.name}: ${t.size} / ${t.weight} / ${t.lineHeight}${t.usage ? ` — ${t.usage}` : ""}`
+      ),
+      kit?.logoLockupNote ? `\nLOGO RULES\n${kit.logoLockupNote}` : "",
+      (kit?.dos ?? []).length ? `\nDO\n${(kit?.dos ?? []).map((d) => `- ${d}`).join("\n")}` : "",
+      (kit?.donts ?? []).length ? `\nDON'T\n${(kit?.donts ?? []).map((d) => `- ${d}`).join("\n")}` : "",
+      kit?.toneOfVoice ? `\nTONE OF VOICE\n${kit.toneOfVoice}` : "",
+      kit?.usageNotes ? `\nUSAGE NOTES\n${kit.usageNotes}` : "",
     ];
     const blob = new Blob([lines.filter(Boolean).join("\n")], { type: "text/plain" });
     const a = document.createElement("a");
@@ -141,22 +217,36 @@ export default function BrandKitPage() {
     success("Brand reference downloaded");
   };
 
+  const logoCards: LogoVariant[] = kit?.logoVariants?.length
+    ? kit.logoVariants
+    : [
+        ...(kit?.primaryLogo
+          ? [{ label: kit.primaryLogoName || "Primary", url: kit.primaryLogo, bg: "#FFFFFF", note: undefined }]
+          : []),
+        ...(kit?.monoLogo
+          ? [{ label: kit.monoLogoName || "Mono", url: kit.monoLogo, bg: INK, note: undefined }]
+          : []),
+      ];
+
   return (
     <ProtectedRoute>
       <AppLayout>
         <div className="space-y-8">
-          {isAdmin && (
-            <BrandExtractor onSaved={() => window.location.reload()} />
-          )}
+          {/* Specimen typefaces (Inter + JetBrains Mono) for the type specimens below */}
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500&display=swap"
+          />
+
+          {isAdmin && <BrandExtractor onSaved={() => window.location.reload()} />}
 
           {/* Header */}
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
-                Brand Kit
-              </h1>
+            <div className="max-w-2xl">
+              <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Brand Kit</h1>
               <p className="mt-1.5 text-muted-foreground">
-                {kit?.tagline || "The single source of truth for your brand — always current, always ours to keep consistent."}
+                {kit?.tagline ||
+                  "The single source of truth for your brand — always current, always ours to keep consistent."}
               </p>
             </div>
             <div className="flex gap-2">
@@ -168,7 +258,9 @@ export default function BrandKitPage() {
               {isAdmin &&
                 (editing ? (
                   <>
-                    <Button variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+                    <Button variant="ghost" onClick={() => setEditing(false)}>
+                      Cancel
+                    </Button>
                     <Button className="bg-primary text-white hover:bg-primary/90" onClick={save}>
                       Save kit
                     </Button>
@@ -203,35 +295,46 @@ export default function BrandKitPage() {
             )
           ) : (
             <>
-              {/* Logos */}
-              {(kit.primaryLogo || kit.monoLogo) && (
+              {editing && <KitEditor draft={draft} setDraft={setDraft} />}
+
+              {/* Positioning */}
+              {kit.positioning && (
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    <ShieldCheck className="h-4 w-4" /> Logos
-                  </h2>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {kit.primaryLogo && (
-                      <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-6">
-                        <img src={kit.primaryLogo} alt={kit.primaryLogoName || "Primary logo"} className="max-h-24 object-contain" />
-                        <p className="text-xs text-muted-foreground">
-                          Primary — {kit.primaryLogoName || "logo"}
-                        </p>
-                        <a href={kit.primaryLogo} target="_blank" rel="noreferrer" className="text-xs font-medium text-primary hover:underline">
-                          Open original
-                        </a>
+                  <SectionTitle icon={MessageSquareQuote}>Positioning</SectionTitle>
+                  <div className="rounded-2xl border border-border bg-card p-6">
+                    <p className="text-[15px] leading-relaxed text-foreground">{kit.positioning}</p>
+                  </div>
+                </section>
+              )}
+
+              {/* Logo system */}
+              {logoCards.length > 0 && (
+                <section className="space-y-3">
+                  <SectionTitle icon={ShieldCheck}>Logo system</SectionTitle>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {logoCards.map((v) => (
+                      <div key={v.label + v.url} className="overflow-hidden rounded-2xl border border-border bg-card">
+                        <div
+                          className="flex h-32 items-center justify-center p-6"
+                          style={{ backgroundColor: v.bg || "#FFFFFF" }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={v.url} alt={v.label} className="max-h-16 max-w-full object-contain" />
+                        </div>
+                        <div className="space-y-1 border-t border-border px-4 py-3">
+                          <p className="text-xs font-semibold text-foreground">{v.label}</p>
+                          {v.note && <p className="text-[11px] leading-snug text-muted-foreground">{v.note}</p>}
+                          <a
+                            href={v.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                          >
+                            Open file <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        </div>
                       </div>
-                    )}
-                    {kit.monoLogo && (
-                      <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-black p-6">
-                        <img src={kit.monoLogo} alt={kit.monoLogoName || "Monochrome logo"} className="max-h-24 object-contain brightness-0 invert" />
-                        <p className="text-xs text-zinc-500">
-                          Mono — {kit.monoLogoName || "logo"}
-                        </p>
-                        <a href={kit.monoLogo} target="_blank" rel="noreferrer" className="text-xs font-medium text-indigo-400 hover:underline">
-                          Open original
-                        </a>
-                      </div>
-                    )}
+                    ))}
                   </div>
                   {kit.logoLockupNote && (
                     <p className="rounded-xl bg-muted px-4 py-3 text-xs leading-relaxed text-muted-foreground">
@@ -241,66 +344,173 @@ export default function BrandKitPage() {
                 </section>
               )}
 
-              {/* Colors */}
+              {/* Palette */}
               {kit.colors && kit.colors.length > 0 && (
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Palette className="h-4 w-4" /> Palette — click to copy
-                  </h2>
-                  <div className="flex flex-wrap gap-3">
+                  <SectionTitle icon={Palette}>Palette — click to copy</SectionTitle>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {kit.colors.map((c) => (
-                      <div key={c.name + c.hex} className="min-w-[140px] flex-1">
-                        <HexChip {...c} />
-                      </div>
+                      <HexChip key={c.name + c.hex} {...c} />
                     ))}
                   </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Ratios are WCAG 2.2 contrast against white and the brand ink ({INK}). Body text needs 4.5:1,
+                    large text 3:1.
+                  </p>
                 </section>
               )}
 
               {/* Typography */}
-              {kit.fonts && kit.fonts.length > 0 && (
+              {((kit.fonts && kit.fonts.length > 0) || (kit.typeScale && kit.typeScale.length > 0)) && (
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Type className="h-4 w-4" /> Typography
-                  </h2>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    {kit.fonts.map((f) => (
-                      <div key={f.role + f.family} className="rounded-2xl border border-border bg-card p-5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">{f.role}</p>
-                        <p className="font-display mt-1 text-lg font-semibold text-foreground">{f.family}</p>
-                        {f.note && <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{f.note}</p>}
+                  <SectionTitle icon={Type}>Typography</SectionTitle>
+                  {kit.fonts && kit.fonts.length > 0 && (
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      {kit.fonts.map((f) => (
+                        <div key={f.role + f.family} className="rounded-2xl border border-border bg-card p-5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">{f.role}</p>
+                          <p
+                            className="mt-1 text-lg font-semibold text-foreground"
+                            style={{ fontFamily: `${f.family}, system-ui, sans-serif` }}
+                          >
+                            {f.family}
+                          </p>
+                          {f.note && <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{f.note}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {kit.typeScale && kit.typeScale.length > 0 && (
+                    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                      {kit.typeScale.map((t, i) => (
+                        <div
+                          key={t.name}
+                          className={`flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-baseline sm:justify-between ${
+                            i > 0 ? "border-t border-border/60" : ""
+                          }`}
+                        >
+                          <p
+                            className="min-w-0 truncate text-foreground"
+                            style={{ fontSize: t.size, fontWeight: Number(t.weight) || 400, lineHeight: t.lineHeight }}
+                            title={`${t.name} — ${t.size}`}
+                          >
+                            {t.name}
+                          </p>
+                          <p className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                            {t.size} · {t.weight} · {t.lineHeight}
+                            {t.usage ? ` — ${t.usage}` : ""}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Voice */}
+              {(kit.voiceTraits?.length || kit.toneOfVoice || kit.dos?.length || kit.donts?.length) && (
+                <section className="space-y-3">
+                  <SectionTitle icon={Sparkles}>Voice &amp; tone</SectionTitle>
+                  {kit.voiceTraits && kit.voiceTraits.length > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {kit.voiceTraits.map((v) => (
+                        <div key={v.trait} className="rounded-2xl border border-border bg-card p-4">
+                          <p className="text-sm font-semibold text-foreground">{v.trait}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{v.meaning}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {kit.toneOfVoice && (
+                    <p className="whitespace-pre-wrap rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed text-foreground">
+                      {kit.toneOfVoice}
+                    </p>
+                  )}
+                  {((kit.dos?.length ?? 0) > 0 || (kit.donts?.length ?? 0) > 0) && (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {kit.dos && kit.dos.length > 0 && (
+                        <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                            Do
+                          </p>
+                          <ul className="mt-2 space-y-1.5">
+                            {kit.dos.map((d) => (
+                              <li key={d} className="flex gap-2 text-xs leading-relaxed text-foreground">
+                                <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" /> {d}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {kit.donts && kit.donts.length > 0 && (
+                        <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.04] p-5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
+                            Don&apos;t
+                          </p>
+                          <ul className="mt-2 space-y-1.5">
+                            {kit.donts.map((d) => (
+                              <li key={d} className="flex gap-2 text-xs leading-relaxed text-foreground">
+                                <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" /> {d}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Applications */}
+              {kit.applications && kit.applications.length > 0 && (
+                <section className="space-y-3">
+                  <SectionTitle icon={Layers}>Applications</SectionTitle>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {kit.applications.map((a) => (
+                      <div key={a.title} className="rounded-2xl border border-border bg-card p-5">
+                        <p className="text-sm font-semibold text-foreground">{a.title}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{a.body}</p>
                       </div>
                     ))}
                   </div>
                 </section>
               )}
 
-              {/* Tone of voice */}
-              {kit.toneOfVoice && (
+              {/* Assets */}
+              {kit.assets && kit.assets.length > 0 && (
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    <Sparkles className="h-4 w-4" /> Tone of voice
-                  </h2>
-                  <p className="whitespace-pre-wrap rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed text-foreground">
-                    {kit.toneOfVoice}
-                  </p>
+                  <SectionTitle icon={Download}>Files</SectionTitle>
+                  <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                    {kit.assets.map((a, i) => (
+                      <a
+                        key={a.label + a.url}
+                        href={a.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`flex items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-muted/50 ${
+                          i > 0 ? "border-t border-border/60" : ""
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-foreground">{a.label}</span>
+                          {a.note && <span className="block truncate text-[11px] text-muted-foreground">{a.note}</span>}
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      </a>
+                    ))}
+                  </div>
                 </section>
               )}
 
               {/* Usage notes */}
               {kit.usageNotes && (
                 <section className="space-y-3">
-                  <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                    <ShieldCheck className="h-4 w-4" /> Usage rules
-                  </h2>
-                  <p className="whitespace-pre-wrap rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
+                  <SectionTitle icon={ShieldCheck}>Usage notes</SectionTitle>
+                  <p className="whitespace-pre-wrap rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed text-foreground">
                     {kit.usageNotes}
                   </p>
                 </section>
               )}
-
-              {/* Admin edit inline (when editing an existing kit) */}
-              {isAdmin && editing && <KitEditor draft={draft} setDraft={setDraft} />}
             </>
           )}
         </div>
@@ -309,15 +519,9 @@ export default function BrandKitPage() {
   );
 }
 
-// ── Inline editor (admin) ─────────────────────────────────────────
+/* ── Admin inline editor (core fields) ─────────────────────────── */
 
-function KitEditor({
-  draft,
-  setDraft,
-}: {
-  draft: Partial<Kit>;
-  setDraft: (d: Partial<Kit>) => void;
-}) {
+function KitEditor({ draft, setDraft }: { draft: Partial<Kit>; setDraft: (d: Partial<Kit>) => void }) {
   const setColor = (i: number, patch: Partial<Color>) => {
     const colors = [...(draft.colors ?? [])];
     colors[i] = { ...colors[i], ...patch };
@@ -339,6 +543,16 @@ function KitEditor({
           value={draft.tagline ?? ""}
           onChange={(e) => setDraft({ ...draft, tagline: e.target.value })}
           placeholder="One line that captures the brand"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-medium text-foreground">Positioning</label>
+        <Textarea
+          rows={3}
+          value={draft.positioning ?? ""}
+          onChange={(e) => setDraft({ ...draft, positioning: e.target.value })}
+          placeholder="What the company is, for whom, and why it wins."
         />
       </div>
 
@@ -364,7 +578,12 @@ function KitEditor({
               className="h-9 w-10 cursor-pointer rounded-md border border-border bg-transparent"
             />
             <Input value={c.name} onChange={(e) => setColor(i, { name: e.target.value })} className="h-9" placeholder="Name" />
-            <Input value={c.usage ?? ""} onChange={(e) => setColor(i, { usage: e.target.value })} className="h-9" placeholder="Usage (optional)" />
+            <Input
+              value={c.usage ?? ""}
+              onChange={(e) => setColor(i, { usage: e.target.value })}
+              className="h-9"
+              placeholder="Usage (optional)"
+            />
             <button
               className="rounded-md p-2 text-muted-foreground hover:text-red-500"
               onClick={() => setDraft({ ...draft, colors: draft.colors!.filter((_, x) => x !== i) })}
@@ -381,9 +600,7 @@ function KitEditor({
           <label className="text-xs font-medium text-foreground">Typography</label>
           <button
             className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            onClick={() =>
-              setDraft({ ...draft, fonts: [...(draft.fonts ?? []), { role: "Body", family: "Font name" }] })
-            }
+            onClick={() => setDraft({ ...draft, fonts: [...(draft.fonts ?? []), { role: "Body", family: "Font name" }] })}
           >
             <Plus className="h-3 w-3" /> Add font
           </button>
