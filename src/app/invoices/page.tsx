@@ -36,10 +36,10 @@ const ADMIN_FILTERS: { label: string; value: string }[] = [
   { label: "Overdue", value: "overdue" },
 ];
 
-function formatCurrency(amount: number): string {
+function formatCurrency(amount: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
   }).format(amount);
 }
 
@@ -182,7 +182,7 @@ export default function InvoicesPage() {
                         {formatDate(invoice.dueDate)}
                       </TableCell>
                       <TableCell className="font-semibold text-foreground">
-                        {formatCurrency(invoice.total)}
+                        {formatCurrency(invoice.total, invoice.currency ?? "USD")}
                       </TableCell>
                       <TableCell>
                         <InvoiceStatusBadge status={invoice.status as "draft" | "sent" | "paid" | "overdue"} />

@@ -31,8 +31,8 @@ const statusFilters = [
   { label: "Overdue", value: "overdue" },
 ];
 
-function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+function formatCurrency(amount: number, currency = "USD") {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
 }
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
@@ -269,7 +269,7 @@ export default function AdminInvoicesPage() {
                       <TableCell className="font-medium text-foreground">{invoice.number}</TableCell>
                       <TableCell className="text-muted-foreground">{formatDate(invoice.issueDate)}</TableCell>
                       <TableCell className="text-muted-foreground">{formatDate(invoice.dueDate)}</TableCell>
-                      <TableCell className="font-semibold text-foreground">{formatCurrency(invoice.total)}</TableCell>
+                      <TableCell className="font-semibold text-foreground">{formatCurrency(invoice.total, invoice.currency ?? "USD")}</TableCell>
                       <TableCell><InvoiceStatusBadge status={invoice.status} /></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">

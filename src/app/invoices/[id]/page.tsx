@@ -33,10 +33,10 @@ import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 
-function formatCurrency(amount: number): string {
+function formatCurrency(amount: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
   }).format(amount);
 }
 
@@ -353,10 +353,10 @@ export default function InvoiceDetailPage({
                             {item.quantity}
                           </TableCell>
                           <TableCell className="text-right text-muted-foreground">
-                            {formatCurrency(item.unitPrice)}
+                            {formatCurrency(item.unitPrice, invoice.currency ?? "USD")}
                           </TableCell>
                           <TableCell className="text-right font-semibold text-foreground">
-                            {formatCurrency(item.total)}
+                            {formatCurrency(item.total, invoice.currency ?? "USD")}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -370,20 +370,20 @@ export default function InvoiceDetailPage({
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Subtotal</span>
                       <span className="font-medium text-foreground">
-                        {formatCurrency(invoice.subtotal)}
+                        {formatCurrency(invoice.subtotal, invoice.currency ?? "USD")}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Tax ({invoice.taxRate}%)</span>
                       <span className="font-medium text-foreground">
-                        {formatCurrency(invoice.taxAmount)}
+                        {formatCurrency(invoice.taxAmount, invoice.currency ?? "USD")}
                       </span>
                     </div>
                     <Separator className="bg-border" />
                     <div className="flex items-center justify-between">
                       <span className="text-base font-bold text-foreground">Grand Total</span>
                       <span className="text-xl font-bold text-primary">
-                        {formatCurrency(invoice.total)}
+                        {formatCurrency(invoice.total, invoice.currency ?? "USD")}
                       </span>
                     </div>
                   </div>
