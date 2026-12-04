@@ -209,6 +209,12 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     color: DARK,
   },
+  tableCellDetail: {
+    fontSize: 8,
+    color: MEDIUM,
+    marginTop: 1,
+    lineHeight: 1.25,
+  },
   colDesc: { flex: 3 },
   colQty: { flex: 1, textAlign: "center" },
   colPrice: { flex: 1.5, textAlign: "right" },
@@ -401,9 +407,16 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                   : styles.tableRow
               }
             >
-              <Text style={[styles.tableCellBold, styles.colDesc]}>
-                {item.description}
-              </Text>
+              <View style={styles.colDesc}>
+                <Text style={styles.tableCellBold}>
+                  {item.description.split(" · ")[0]}
+                </Text>
+                {item.description.includes(" · ") && (
+                  <Text style={styles.tableCellDetail}>
+                    {item.description.split(" · ").slice(1).join(" · ")}
+                  </Text>
+                )}
+              </View>
               <Text style={[styles.tableCellMedium, styles.colQty]}>
                 {item.quantity}
               </Text>

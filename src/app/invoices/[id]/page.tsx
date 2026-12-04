@@ -344,16 +344,16 @@ export default function InvoiceDetailPage({
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-background hover:bg-transparent">
-                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="w-[52%] whitespace-normal text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Description
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-center">
+                        <TableHead className="w-[8%] whitespace-nowrap text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Qty
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">
+                        <TableHead className="w-[20%] whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Unit Price
                         </TableHead>
-                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">
+                        <TableHead className="w-[20%] whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Total
                         </TableHead>
                       </TableRow>
@@ -364,16 +364,28 @@ export default function InvoiceDetailPage({
                           key={idx}
                           className="border-b border-border last:border-0 hover:bg-background"
                         >
-                          <TableCell className="font-medium text-foreground">
-                            {item.description}
+                          <TableCell className="whitespace-normal break-words align-top py-3 font-medium leading-snug text-foreground">
+                            {(() => {
+                              const [head, ...detail] = item.description.split(" · ");
+                              return (
+                                <>
+                                  <span className="block">{head}</span>
+                                  {detail.length > 0 && (
+                                    <span className="mt-0.5 block text-xs font-normal leading-snug text-muted-foreground">
+                                      {detail.join(" · ")}
+                                    </span>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </TableCell>
-                          <TableCell className="text-center text-muted-foreground">
+                          <TableCell className="whitespace-nowrap align-top py-3 text-center text-muted-foreground">
                             {item.quantity}
                           </TableCell>
-                          <TableCell className="text-right text-muted-foreground">
+                          <TableCell className="whitespace-nowrap align-top py-3 text-right text-muted-foreground">
                             {fmt(item.unitPrice)}
                           </TableCell>
-                          <TableCell className="text-right font-semibold text-foreground">
+                          <TableCell className="whitespace-nowrap align-top py-3 text-right font-semibold text-foreground">
                             {fmt(item.total)}
                           </TableCell>
                         </TableRow>
