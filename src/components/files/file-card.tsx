@@ -90,7 +90,7 @@ export function FileCard({ file, viewMode = "grid", onOpen }: FileCardProps) {
 
   return (
     <Card
-      className="group cursor-zoom-in border-border bg-card shadow-sm transition-all hover:shadow-lg hover:border-primary/30 hover:-translate-y-0.5"
+      className="group cursor-zoom-in border-border bg-card shadow-sm transition-all hover:shadow-lg hover:border-primary/30 hover:-translate-y-0.5 pt-0"
       onClick={() => onOpen?.(file)}
     >
       {/* Thumbnail Area */}

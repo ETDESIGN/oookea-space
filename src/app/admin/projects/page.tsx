@@ -228,7 +228,7 @@ function AdminProjectCard({ project }: { project: { _id: Id<"projects">; title: 
   const client = useQuery(api.projects.getUserById, { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  id: project.clientId }) as any; // safe-stripped record
 
   return (
-    <Card className="group border-border bg-card shadow-sm transition-all hover:shadow-lg hover:border-primary/30 hover:-translate-y-0.5">
+    <Card className="group border-border bg-card shadow-sm transition-all hover:shadow-lg hover:border-primary/30 hover:-translate-y-0.5 pt-0">
       {/* Thumbnail */}
       <div className="relative h-36 overflow-hidden rounded-t-xl bg-gradient-to-br from-primary/20 via-secondary/10 to-accent">
         <div className="flex h-full items-center justify-center">
