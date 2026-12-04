@@ -20,6 +20,7 @@ import { Search, Eye, Download, FileText } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
+import { CurrencySwitch, FxNote, convertAmount, useDisplayCurrency, useFxQuote } from "@/components/invoices/currency";
 
 // Draft is an internal state — only admins get that filter.
 const CLIENT_FILTERS: { label: string; value: string }[] = [
@@ -65,6 +66,9 @@ export default function InvoicesPage() {
   );
 
   const invoiceList = invoices ?? [];
+  const fxToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
+  const fx = useFxQuote(fxToken);
+  const [display, setDisplay] = useDisplayCurrency(invoiceList[0]?.currency ?? "CNY");
 
   const filtered = invoiceList.filter((inv) => {
     const matchesSearch =
@@ -94,16 +98,21 @@ export default function InvoicesPage() {
                 View and manage your invoices and payment history.
               </p>
             </div>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search invoices…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-9 w-64 pl-9 border-border bg-card"
-              />
+            <div className="flex items-center gap-3">
+              <CurrencySwitch value={display} onChange={setDisplay} />
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search invoices…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-9 w-64 pl-9 border-border bg-card"
+                />
+              </div>
             </div>
           </div>
+
+          <FxNote quote={fx} from={invoiceList[0]?.currency ?? "CNY"} to={display} />
 
           {/* Tabs */}
           <Tabs value={filter} onValueChange={setFilter}>
@@ -182,7 +191,21 @@ export default function InvoicesPage() {
                         {formatDate(invoice.dueDate)}
                       </TableCell>
                       <TableCell className="font-semibold text-foreground">
-                        {formatCurrency(invoice.total, invoice.currency ?? "USD")}
+                        {(() => {
+                          const from = invoice.currency ?? "USD";
+                          const converted = convertAmount(invoice.total, from, display, fx);
+                          if (converted === null || display === from) {
+                            return formatCurrency(invoice.total, from);
+                          }
+                          return (
+                            <>
+                              <span>≈ {formatCurrency(converted, display)}</span>
+                              <span className="block text-[11px] font-normal text-muted-foreground">
+                                {formatCurrency(invoice.total, from)}
+                              </span>
+                            </>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell>
                         <InvoiceStatusBadge status={invoice.status as "draft" | "sent" | "paid" | "overdue"} />

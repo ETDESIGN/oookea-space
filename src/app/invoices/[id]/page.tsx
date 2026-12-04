@@ -31,6 +31,7 @@ import {
 import { pdf } from "@react-pdf/renderer";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import { CurrencySwitch, FxNote, convertAmount, useDisplayCurrency, useFxQuote } from "@/components/invoices/currency";
 import { Id } from "../../../../convex/_generated/dataModel";
 
 function formatCurrency(amount: number, currency = "USD"): string {
@@ -142,6 +143,19 @@ export default function InvoiceDetailPage({
     id ? { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  id: id as Id<"invoices"> } : "skip"
   );
 
+  // Multi-currency display — the invoice keeps its own currency; this only
+  // changes how the amounts are read (protected FX rate, see convex/fx.ts).
+  const fxToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
+  const fx = useFxQuote(fxToken);
+  const fromCurrency = (invoice as { currency?: string } | null | undefined)?.currency ?? "USD";
+  const [display, setDisplay] = useDisplayCurrency(fromCurrency);
+  const converting = display !== fromCurrency;
+  const fmt = (amount: number) => {
+    if (!converting) return formatCurrency(amount, fromCurrency);
+    const conv = convertAmount(amount, fromCurrency, display, fx);
+    return formatCurrency(conv ?? amount, display);
+  };
+
   // Fetch client info for the invoice
   const client = useQuery(
     api.projects.getUserById,
@@ -228,6 +242,7 @@ export default function InvoiceDetailPage({
               </a>
             </div>
             <div className="flex items-center gap-2">
+              <CurrencySwitch value={display} onChange={setDisplay} />
               <Button
                 variant="outline"
                 size="sm"
@@ -353,10 +368,10 @@ export default function InvoiceDetailPage({
                             {item.quantity}
                           </TableCell>
                           <TableCell className="text-right text-muted-foreground">
-                            {formatCurrency(item.unitPrice, invoice.currency ?? "USD")}
+                            {fmt(item.unitPrice)}
                           </TableCell>
                           <TableCell className="text-right font-semibold text-foreground">
-                            {formatCurrency(item.total, invoice.currency ?? "USD")}
+                            {fmt(item.total)}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -370,22 +385,24 @@ export default function InvoiceDetailPage({
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Subtotal</span>
                       <span className="font-medium text-foreground">
-                        {formatCurrency(invoice.subtotal, invoice.currency ?? "USD")}
+                        {fmt(invoice.subtotal)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">Tax ({invoice.taxRate}%)</span>
                       <span className="font-medium text-foreground">
-                        {formatCurrency(invoice.taxAmount, invoice.currency ?? "USD")}
+                        {fmt(invoice.taxAmount)}
                       </span>
                     </div>
                     <Separator className="bg-border" />
                     <div className="flex items-center justify-between">
                       <span className="text-base font-bold text-foreground">Grand Total</span>
                       <span className="text-xl font-bold text-primary">
-                        {formatCurrency(invoice.total, invoice.currency ?? "USD")}
+                        {converting ? "≈ " : ""}
+                        {fmt(invoice.total)}
                       </span>
                     </div>
+                    <FxNote quote={fx} from={fromCurrency} to={display} />
                   </div>
                 </div>
 

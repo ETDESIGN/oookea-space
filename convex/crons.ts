@@ -63,6 +63,9 @@ crons.daily(
   {}
 );
 
+// FX quotes — refresh display rates every 6 h (highest provider rate + margin).
+crons.interval("fx-refresh", { hours: 6 }, internal.fx.refreshRatesInternal, {});
+
 // Invoice hygiene — flip past-due sent invoices to overdue (03:00 UTC = 11:00 HKT).
 crons.daily(
   "invoice-overdue-sweep",

@@ -15,3 +15,4 @@ export * from "./caseStudies";
 export * from "./booking";
 export * from "./pins";
 export * from "./brandKit";
+export * from "./fx";

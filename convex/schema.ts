@@ -666,4 +666,15 @@ export default defineSchema({
   })
     .index("by_status", ["status", "createdAt"])
     .index("by_dedupe", ["dedupeKey", "status"]),
+
+  // ─── FX quotes (invoice display currencies) ─────────────────────
+  // One row = latest snapshot: directed pair rates with the studio's
+  // "highest rate + safety margin" rule applied. Refreshed every 6 h.
+  fxRates: defineTable({
+    base: v.string(),              // always USD
+    pairs: v.any(),                // { "CNY>USD": 0.1447, ... }
+    providers: v.array(v.string()),
+    margin: v.number(),            // e.g. 0.03
+    fetchedAt: v.number(),
+  }),
 });

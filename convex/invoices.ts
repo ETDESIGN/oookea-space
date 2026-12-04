@@ -107,6 +107,42 @@ export const sweepOverdue = internalMutation({
   },
 });
 
+/** Admin: edit an invoice in place (amounts, currency, dates, notes). */
+export const updateInvoice = m({
+  args: {
+    token: v.string(),
+    id: v.id("invoices"),
+    number: v.optional(v.string()),
+    projectId: v.optional(v.id("projects")),
+    issueDate: v.optional(v.string()),
+    dueDate: v.optional(v.string()),
+    items: v.optional(
+      v.array(
+        v.object({
+          description: v.string(),
+          quantity: v.number(),
+          unitPrice: v.number(),
+          total: v.number(),
+        })
+      )
+    ),
+    subtotal: v.optional(v.number()),
+    taxRate: v.optional(v.number()),
+    taxAmount: v.optional(v.number()),
+    total: v.optional(v.number()),
+    currency: v.optional(v.string()),
+    notes: v.optional(v.string()),
+  },
+  handler: async (ctx, { token, id, ...fields }) => {
+    await requireAdmin(ctx, token);
+    const invoice = await ctx.db.get(id);
+    if (!invoice) throw new Error("Invoice not found");
+    const updates = Object.fromEntries(Object.entries(fields).filter(([, val]) => val !== undefined));
+    await ctx.db.patch(id, { ...updates, updatedAt: Date.now() });
+    return true;
+  },
+});
+
 export const updateInvoiceStatus = m({
   args: { token: v.string(), id: v.id("invoices"), status: v.union(v.literal("draft"), v.literal("sent"), v.literal("paid"), v.literal("overdue"), v.literal("cancelled")) },
   handler: async (ctx, { token, id, status }) => {

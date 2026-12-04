@@ -53,6 +53,7 @@ export default function AdminInvoicesPage() {
   const [newClient, setNewClient] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
   const [newTaxRate, setNewTaxRate] = useState("10");
+  const [newCurrency, setNewCurrency] = useState("CNY");
   const [newNotes, setNewNotes] = useState("");
   const [lineItems, setLineItems] = useState<LineItemForm[]>([
     { id: crypto.randomUUID(), description: "", quantity: 1, unitPrice: 0 },
@@ -155,12 +156,14 @@ export default function AdminInvoicesPage() {
       taxRate: parseFloat(newTaxRate) || 0,
       taxAmount: tax,
       total,
+      currency: newCurrency,
       notes: newNotes || undefined,
     });
     setDialogOpen(false);
     setNewClient("");
     setNewDueDate("");
     setNewTaxRate("10");
+    setNewCurrency("CNY");
     setNewNotes("");
     setLineItems([{ id: crypto.randomUUID(), description: "", quantity: 1, unitPrice: 0 }]);
   };
@@ -307,10 +310,22 @@ export default function AdminInvoicesPage() {
                     ))}
                   </select>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-4">
                   <div className="grid gap-2">
                     <Label>Due Date</Label>
                     <Input type="date" value={newDueDate} onChange={(e) => setNewDueDate(e.target.value)} className="border-border" />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label>Currency</Label>
+                    <select
+                      value={newCurrency}
+                      onChange={(e) => setNewCurrency(e.target.value)}
+                      className="flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {["CNY", "USD", "EUR", "HKD"].map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
                   </div>
                   <div className="grid gap-2">
                     <Label>Tax Rate (%)</Label>
@@ -342,9 +357,9 @@ export default function AdminInvoicesPage() {
                   <textarea value={newNotes} onChange={(e) => setNewNotes(e.target.value)} placeholder="Optional notes…" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                 </div>
                 <div className="rounded-lg bg-muted p-4 space-y-1.5">
-                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">{formatCurrency(subtotal)}</span></div>
-                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax ({newTaxRate}%)</span><span className="text-foreground">{formatCurrency(tax)}</span></div>
-                  <div className="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span className="text-foreground">Total</span><span className="text-primary">{formatCurrency(total)}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground">{formatCurrency(subtotal, newCurrency)}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Tax ({newTaxRate}%)</span><span className="text-foreground">{formatCurrency(tax, newCurrency)}</span></div>
+                  <div className="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span className="text-foreground">Total</span><span className="text-primary">{formatCurrency(total, newCurrency)}</span></div>
                 </div>
               </div>
               <DialogFooter>
