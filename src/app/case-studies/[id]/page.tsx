@@ -208,7 +208,7 @@ function CaseStudyContent({ id }: { id: string }) {
       {/* ── Facts rail ─────────────────────────────────────── */}
       {facts.length > 0 && (
         <Reveal className="mt-14">
-          <div className="grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:divide-x sm:divide-border">
+          <div className="grid grid-cols-2 gap-y-6 border-b border-border pb-6 sm:grid-cols-4 sm:divide-x sm:divide-border">
             {facts.map((f, i) => (
               <div key={f.label} className={i === 0 ? "sm:pr-8" : "sm:px-8"}>
                 <p
