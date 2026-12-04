@@ -327,9 +327,11 @@ export default function InvoiceDetailPage({
                   <div className="flex items-start gap-3">
                     <Building2 className="mt-0.5 h-5 w-5 text-primary" />
                     <div>
-                      <p className="font-semibold text-foreground">{user?.company || user?.name || "Client"}</p>
+                      <p className="font-semibold text-foreground">
+                        {(client as any)?.company || (client as any)?.name || user?.company || user?.name || "Client"}
+                      </p>
                       <p className="mt-0.5 text-sm text-muted-foreground">
-                        {user?.email || ""}
+                        {(client as any)?.email || user?.email || ""}
                       </p>
                     </div>
                   </div>
