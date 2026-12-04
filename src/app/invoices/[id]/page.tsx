@@ -354,7 +354,7 @@ export default function InvoiceDetailPage({
                       const rows: { label: string; value?: string }[] = [
                         { label: "Email", value: email },
                         { label: "Phone", value: phone },
-                        { label: "VAT", value: c?.taxId },
+                        { label: "Reg.", value: c?.taxId },
                         { label: "Web", value: c?.website },
                       ].filter((r) => Boolean(r.value));
                       return (

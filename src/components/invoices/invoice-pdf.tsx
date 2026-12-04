@@ -398,7 +398,7 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
             <Text style={styles.billToDetail}>{props.clientPhone}</Text>
           )}
           {props.clientTaxId && (
-            <Text style={styles.billToDetail}>VAT / Tax ID: {props.clientTaxId}</Text>
+            <Text style={styles.billToDetail}>Reg. / Tax ID: {props.clientTaxId}</Text>
           )}
           {props.clientWebsite && (
             <Text style={styles.billToDetail}>{props.clientWebsite}</Text>
