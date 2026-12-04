@@ -336,44 +336,58 @@ export default function InvoiceDetailPage({
                 <Separator className="my-8 bg-border" />
 
                 {/* Bill To */}
-                <div className="rounded-lg bg-background border border-border p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                <div className="rounded-lg bg-background border border-border">
+                  <p className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Bill To
                   </p>
-                  <div className="flex items-start gap-3">
-                    <Building2 className="mt-0.5 h-5 w-5 text-primary" />
-                    <div>
-                      {(() => {
-                        const c = client as {
-                          company?: string; name?: string; email?: string; phone?: string;
-                          contactName?: string; billingAddress?: string; taxId?: string; website?: string;
-                        } | null | undefined;
-                        const company = c?.company || user?.company || c?.name || user?.name || "Client";
-                        const contact = c?.contactName;
-                        const address = c?.billingAddress;
-                        const email = c?.email || user?.email;
-                        const phone = c?.phone;
-                        return (
-                          <>
-                            <p className="font-semibold text-foreground">{company}</p>
-                            {contact && (
-                              <p className="mt-0.5 text-sm text-muted-foreground">{contact}</p>
-                            )}
-                            {address && (
-                              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                                {address}
-                              </p>
-                            )}
-                            <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
-                              {email && <p>{email}</p>}
-                              {phone && <p>{phone}</p>}
-                              {c?.taxId && <p>VAT / Tax ID: {c.taxId}</p>}
-                              {c?.website && <p>{c.website}</p>}
+                  <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:gap-6">
+                    {(() => {
+                      const c = client as {
+                        company?: string; name?: string; email?: string; phone?: string;
+                        contactName?: string; billingAddress?: string; taxId?: string; website?: string;
+                      } | null | undefined;
+                      const company = c?.company || user?.company || c?.name || user?.name || "Client";
+                      const contact = c?.contactName;
+                      const address = c?.billingAddress;
+                      const email = c?.email || user?.email;
+                      const phone = c?.phone;
+                      const rows: { label: string; value?: string }[] = [
+                        { label: "Email", value: email },
+                        { label: "Phone", value: phone },
+                        { label: "VAT", value: c?.taxId },
+                        { label: "Web", value: c?.website },
+                      ].filter((r) => Boolean(r.value));
+                      return (
+                        <>
+                          <div className="flex items-start gap-3">
+                            <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                            <div>
+                              <p className="font-semibold text-foreground">{company}</p>
+                              {contact && (
+                                <p className="mt-0.5 text-sm text-muted-foreground">{contact}</p>
+                              )}
+                              {address && (
+                                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                                  {address}
+                                </p>
+                              )}
                             </div>
-                          </>
-                        );
-                      })()}
-                    </div>
+                          </div>
+                          {rows.length > 0 && (
+                            <div className="space-y-2 sm:border-l sm:border-border sm:pl-6">
+                              {rows.map((row) => (
+                                <div key={row.label} className="flex items-baseline gap-3">
+                                  <span className="w-12 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    {row.label}
+                                  </span>
+                                  <span className="break-all text-sm text-foreground">{row.value}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
 
