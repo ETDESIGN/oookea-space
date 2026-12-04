@@ -380,7 +380,11 @@ export default function InvoiceDetailPage({
                                   <span className="w-11 shrink-0 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                                     {row.label}
                                   </span>
-                                  <span className="break-words text-sm leading-snug text-foreground">{row.value}</span>
+                                  <span className="break-words text-sm leading-snug text-foreground">
+                                    {String(row.value).split(" · ").map((part, i) => (
+                                      <span key={i} className="block">{part}</span>
+                                    ))}
+                                  </span>
                                 </div>
                               ))}
                             </div>
