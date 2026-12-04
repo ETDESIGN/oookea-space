@@ -92,7 +92,7 @@ function BrowserFrame({
           {url}
         </span>
       </div>
-      <img src={src} alt={alt} className="block w-full" loading="lazy" />
+      <img src={src} alt={alt} className="block aspect-[16/10] w-full object-cover object-top" loading="lazy" />
     </div>
   );
 }
@@ -158,25 +158,24 @@ function CaseStudyContent({ id }: { id: string }) {
         </Link>
 
         <p
-          className="mt-8 text-xs font-semibold uppercase tracking-[0.18em]"
+          className="mt-6 text-xs font-semibold uppercase tracking-[0.18em]"
           style={{ color: accent }}
         >
           Case study · {study.year}
-          {study.client ? ` · ${study.client}` : ""}
         </p>
 
-        <h1 className="mt-4 max-w-4xl font-display text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-5xl">
+        <h1 className="mt-3 max-w-4xl font-display text-4xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-5xl">
           {study.title}
         </h1>
 
         {(study.subtitle || study.summary) && (
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             {study.subtitle || study.summary}
           </p>
         )}
 
         {/* Meta strip */}
-        <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-5 border-y border-border py-5 sm:grid-cols-4">
+        <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-[1.3fr_1.5fr_1.3fr_0.6fr]">
           {[
             { k: "Client", v: study.client },
             { k: "Scope", v: study.role },
@@ -197,7 +196,7 @@ function CaseStudyContent({ id }: { id: string }) {
 
       {/* ── Hero visual ────────────────────────────────────── */}
       {study.coverUrl && (
-        <Reveal className="mt-12">
+        <Reveal className="mt-10">
           <BrowserFrame
             src={study.coverUrl}
             url={(study.liveUrl || "https://xfq.fr").replace(/^https?:\/\//, "").replace(/\/$/, "")}
