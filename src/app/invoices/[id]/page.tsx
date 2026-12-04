@@ -340,7 +340,7 @@ export default function InvoiceDetailPage({
                   <p className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Bill To
                   </p>
-                  <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 sm:gap-6">
+                  <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] sm:gap-8">
                     {(() => {
                       const c = client as {
                         company?: string; name?: string; email?: string; phone?: string;
@@ -377,10 +377,10 @@ export default function InvoiceDetailPage({
                             <div className="space-y-2 sm:border-l sm:border-border sm:pl-6">
                               {rows.map((row) => (
                                 <div key={row.label} className="flex items-baseline gap-3">
-                                  <span className="w-12 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                  <span className="w-11 shrink-0 pt-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                                     {row.label}
                                   </span>
-                                  <span className="break-all text-sm text-foreground">{row.value}</span>
+                                  <span className="break-words text-sm leading-snug text-foreground">{row.value}</span>
                                 </div>
                               ))}
                             </div>
