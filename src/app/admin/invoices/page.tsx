@@ -168,11 +168,12 @@ export default function AdminInvoicesPage() {
     setLineItems([{ id: crypto.randomUUID(), description: "", quantity: 1, unitPrice: 0 }]);
   };
 
+  const moneyBase = (money as { baseCurrency?: string } | undefined)?.baseCurrency || "CNY";
   const stats = [
-    { label: "Total Invoiced", value: formatCurrency(money?.totals.invoiced ?? totalInvoiced), icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
-    { label: "Paid", value: formatCurrency(money?.totals.paid ?? totalPaid), icon: CheckCircle2, color: "text-[#22C55E]", bg: "bg-[#22C55E]/10" },
-    { label: "Outstanding", value: formatCurrency(money?.totals.outstanding ?? totalOutstanding), icon: Clock, color: "text-[#F59E0B]", bg: "bg-[#F59E0B]/10" },
-    { label: "Overdue", value: formatCurrency(money?.totals.overdue ?? totalOverdue), icon: AlertCircle, color: "text-destructive", bg: "bg-[#EF4444]/10" },
+    { label: "Total Invoiced", value: formatCurrency(money?.totals.invoiced ?? totalInvoiced, moneyBase), icon: DollarSign, color: "text-primary", bg: "bg-primary/10" },
+    { label: "Paid", value: formatCurrency(money?.totals.paid ?? totalPaid, moneyBase), icon: CheckCircle2, color: "text-[#22C55E]", bg: "bg-[#22C55E]/10" },
+    { label: "Outstanding", value: formatCurrency(money?.totals.outstanding ?? totalOutstanding, moneyBase), icon: Clock, color: "text-[#F59E0B]", bg: "bg-[#F59E0B]/10" },
+    { label: "Overdue", value: formatCurrency(money?.totals.overdue ?? totalOverdue, moneyBase), icon: AlertCircle, color: "text-destructive", bg: "bg-[#EF4444]/10" },
   ];
 
   return (
@@ -223,6 +224,17 @@ export default function AdminInvoicesPage() {
               </Card>
             ))}
           </div>
+
+          <p className="text-xs text-muted-foreground">
+            Totals converted to {moneyBase} at the protected FX rate (highest provider rate
+            {" + "}
+            3% margin).{" "}
+            {money && money.unconverted > 0 && (
+              <span className="text-[#F59E0B]">
+                {money.unconverted} invoice(s) had no rate and were added at face value.
+              </span>
+            )}
+          </p>
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <Tabs value={filter} onValueChange={setFilter}>

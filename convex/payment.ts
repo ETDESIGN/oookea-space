@@ -57,7 +57,25 @@ export const moneyOverview = q({
 
     const invoices = await ctx.db.query("invoices").collect();
     const today = new Date().toISOString().slice(0, 10);
-    const sum = (rows: typeof invoices) => rows.reduce((s, i) => s + i.total, 0);
+
+    // Totals must never add raw amounts across currencies. Convert every
+    // invoice to one reporting currency using the protected FX snapshot
+    // (highest provider rate + 3% margin) so a "total" means real money.
+    const REPORTING = "CNY";
+    const snap = await ctx.db.query("fxRates").order("desc").first();
+    const pairs = (snap?.pairs ?? {}) as Record<string, number>;
+    let unconverted = 0;
+    const toBase = (amount: number, currency?: string) => {
+      const c = (currency || "USD").toUpperCase();
+      if (c === REPORTING) return amount;
+      const rate = pairs[`${c}>${REPORTING}`];
+      if (typeof rate !== "number") {
+        unconverted += 1;
+        return amount;
+      }
+      return amount * rate;
+    };
+    const sum = (rows: typeof invoices) => rows.reduce((s, i) => s + toBase(i.total, i.currency), 0);
 
     const paid = invoices.filter((i) => i.status === "paid");
     const sent = invoices.filter((i) => i.status === "sent");
@@ -92,6 +110,8 @@ export const moneyOverview = q({
         ...lateSent.map((i) => ({ number: i.number, total: i.total, dueDate: i.dueDate })),
       ],
       settingsConfigured,
+      baseCurrency: REPORTING,
+      unconverted,
       currency: settings?.defaultCurrency ?? null,
     };
   },
