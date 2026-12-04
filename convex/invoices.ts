@@ -23,6 +23,11 @@ export const listInvoices = q({
     } else {
       results = await ctx.db.query("invoices").order("desc").collect();
     }
+    // Drafts are internal working copies — never visible to a client, even by
+    // asking for the draft status explicitly.
+    if (user.role !== "admin") {
+      results = results.filter((inv) => inv.status !== "draft");
+    }
     if (status) {
       results = results.filter((inv) => inv.status === status);
     }
@@ -36,7 +41,11 @@ export const getInvoice = q({
     const user = await requireUser(ctx, token);
     const invoice = await ctx.db.get(id);
     if (!invoice) return null;
-    if (user.role !== "admin" && invoice.clientId !== user._id) return null;
+    if (user.role !== "admin") {
+      // A client may only open their own invoice, and never a draft.
+      if (invoice.clientId !== user._id) return null;
+      if (invoice.status === "draft") return null;
+    }
     return invoice;
   },
 });

@@ -21,7 +21,14 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 
-const statusFilters: { label: string; value: string }[] = [
+// Draft is an internal state — only admins get that filter.
+const CLIENT_FILTERS: { label: string; value: string }[] = [
+  { label: "All", value: "all" },
+  { label: "Sent", value: "sent" },
+  { label: "Paid", value: "paid" },
+  { label: "Overdue", value: "overdue" },
+];
+const ADMIN_FILTERS: { label: string; value: string }[] = [
   { label: "All", value: "all" },
   { label: "Draft", value: "draft" },
   { label: "Sent", value: "sent" },
@@ -46,6 +53,8 @@ function formatDate(dateStr: string): string {
 
 export default function InvoicesPage() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const statusFilters = isAdmin ? ADMIN_FILTERS : CLIENT_FILTERS;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
 
