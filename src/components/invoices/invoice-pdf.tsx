@@ -17,6 +17,11 @@ export interface InvoicePDFProps {
   clientName: string;
   clientEmail?: string;
   clientCompany?: string;
+  clientContact?: string;
+  clientAddress?: string;
+  clientPhone?: string;
+  clientTaxId?: string;
+  clientWebsite?: string;
   items: {
     description: string;
     quantity: number;
@@ -134,6 +139,10 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: BORDER,
     marginVertical: 20,
+  },
+  billToAddress: {
+    marginTop: 2,
+    lineHeight: 1.35,
   },
   // Bill To
   billToBox: {
@@ -376,11 +385,23 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
           <Text style={styles.billToName}>
             {props.clientCompany || props.clientName}
           </Text>
-          {props.clientCompany && (
-            <Text style={styles.billToDetail}>{props.clientName}</Text>
+          {props.clientCompany && props.clientName && props.clientName !== props.clientCompany && (
+            <Text style={styles.billToDetail}>{props.clientContact || props.clientName}</Text>
+          )}
+          {props.clientAddress && (
+            <Text style={[styles.billToDetail, styles.billToAddress]}>{props.clientAddress}</Text>
           )}
           {props.clientEmail && (
             <Text style={styles.billToDetail}>{props.clientEmail}</Text>
+          )}
+          {props.clientPhone && (
+            <Text style={styles.billToDetail}>{props.clientPhone}</Text>
+          )}
+          {props.clientTaxId && (
+            <Text style={styles.billToDetail}>VAT / Tax ID: {props.clientTaxId}</Text>
+          )}
+          {props.clientWebsite && (
+            <Text style={styles.billToDetail}>{props.clientWebsite}</Text>
           )}
         </View>
 
@@ -408,14 +429,17 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
               }
             >
               <View style={styles.colDesc}>
-                <Text style={styles.tableCellBold}>
-                  {item.description.split(" · ")[0]}
-                </Text>
-                {item.description.includes(" · ") && (
-                  <Text style={styles.tableCellDetail}>
-                    {item.description.split(" · ").slice(1).join(" · ")}
-                  </Text>
-                )}
+                {(() => {
+                  const idx = item.description.search(/\s+[—·]\s+/);
+                  const title = idx === -1 ? item.description : item.description.slice(0, idx).trim();
+                  const detail = idx === -1 ? "" : item.description.slice(idx + 3).trim();
+                  return (
+                    <>
+                      <Text style={styles.tableCellBold}>{title}</Text>
+                      {detail ? <Text style={styles.tableCellDetail}>{detail}</Text> : null}
+                    </>
+                  );
+                })()}
               </View>
               <Text style={[styles.tableCellMedium, styles.colQty]}>
                 {item.quantity}

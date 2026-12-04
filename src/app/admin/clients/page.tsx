@@ -60,7 +60,7 @@ export default function ClientsManagementPage() {
     company: "",
   });
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editClient, setEditClient] = useState<{ id: string; name: string; email: string; company: string; phone: string } | null>(null);
+  const [editClient, setEditClient] = useState<{ id: string; name: string; email: string; company: string; phone: string; contactName: string; billingAddress: string; taxId: string; website: string } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [resetPwDialogOpen, setResetPwDialogOpen] = useState(false);
@@ -146,6 +146,10 @@ export default function ClientsManagementPage() {
       email: editClient.email,
       company: editClient.company || undefined,
       phone: editClient.phone || undefined,
+      contactName: editClient.contactName || undefined,
+      billingAddress: editClient.billingAddress || undefined,
+      taxId: editClient.taxId || undefined,
+      website: editClient.website || undefined,
     });
     setEditDialogOpen(false);
     setEditClient(null);
@@ -166,13 +170,17 @@ export default function ClientsManagementPage() {
     setNewPassword("");
   };
 
-  const openEditDialog = (client: { _id: string; name: string; email: string; company?: string; phone?: string }) => {
+  const openEditDialog = (client: { _id: string; name: string; email: string; company?: string; phone?: string; contactName?: string; billingAddress?: string; taxId?: string; website?: string }) => {
     setEditClient({
       id: client._id,
       name: client.name,
       email: client.email,
       company: client.company ?? "",
       phone: client.phone ?? "",
+      contactName: client.contactName ?? "",
+      billingAddress: client.billingAddress ?? "",
+      taxId: client.taxId ?? "",
+      website: client.website ?? "",
     });
     setEditDialogOpen(true);
   };
@@ -512,7 +520,7 @@ export default function ClientsManagementPage() {
           </Card>
           {/* Edit Client Dialog */}
           <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="text-foreground">Edit Client</DialogTitle>
               </DialogHeader>
@@ -554,6 +562,47 @@ export default function ClientsManagementPage() {
                       onChange={(e) => setEditClient((p) => p ? { ...p, phone: e.target.value } : p)}
                       className="border-border"
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-contact">Billing Contact</Label>
+                    <Input
+                      id="edit-contact"
+                      placeholder="e.g. Pierre Le Borgne — CEO"
+                      value={editClient.contactName}
+                      onChange={(e) => setEditClient((p) => p ? { ...p, contactName: e.target.value } : p)}
+                      className="border-border"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-address">Billing Address</Label>
+                    <textarea
+                      id="edit-address"
+                      rows={4}
+                      placeholder={"Street\nCity, Postal code\nCountry"}
+                      value={editClient.billingAddress}
+                      onChange={(e) => setEditClient((p) => p ? { ...p, billingAddress: e.target.value } : p)}
+                      className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-tax">Tax / VAT ID</Label>
+                      <Input
+                        id="edit-tax"
+                        value={editClient.taxId}
+                        onChange={(e) => setEditClient((p) => p ? { ...p, taxId: e.target.value } : p)}
+                        className="border-border"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-web">Website</Label>
+                      <Input
+                        id="edit-web"
+                        value={editClient.website}
+                        onChange={(e) => setEditClient((p) => p ? { ...p, website: e.target.value } : p)}
+                        className="border-border"
+                      />
+                    </div>
                   </div>
                 </div>
               )}

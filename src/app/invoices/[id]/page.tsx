@@ -32,6 +32,17 @@ import { pdf } from "@react-pdf/renderer";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { CurrencySwitch, FxNote, convertAmount, useDisplayCurrency, useFxQuote } from "@/components/invoices/currency";
+
+/** "Back-end — contenu · DNS" → { title: "Back-end", detail: "contenu · DNS" } */
+function splitLine(description: string): { title: string; detail?: string } {
+  const idx = description.search(/\s+[—·]\s+/);
+  if (idx === -1) return { title: description };
+  const sep = description.slice(idx, idx + 3);
+  return {
+    title: description.slice(0, idx).trim(),
+    detail: description.slice(idx + sep.length).trim() || undefined,
+  };
+}
 import { Id } from "../../../../convex/_generated/dataModel";
 
 function formatCurrency(amount: number, currency = "USD"): string {
@@ -175,6 +186,11 @@ export default function InvoiceDetailPage({
           clientName={(client as any)?.name || user?.name || "Client"}
           clientEmail={(client as any)?.email || user?.email || ""}
           clientCompany={(client as any)?.company || user?.company}
+          clientContact={(client as any)?.contactName}
+          clientAddress={(client as any)?.billingAddress}
+          clientPhone={(client as any)?.phone}
+          clientTaxId={(client as any)?.taxId}
+          clientWebsite={(client as any)?.website}
           items={invoice.items}
           subtotal={invoice.subtotal}
           taxRate={invoice.taxRate}
@@ -327,12 +343,36 @@ export default function InvoiceDetailPage({
                   <div className="flex items-start gap-3">
                     <Building2 className="mt-0.5 h-5 w-5 text-primary" />
                     <div>
-                      <p className="font-semibold text-foreground">
-                        {(client as any)?.company || (client as any)?.name || user?.company || user?.name || "Client"}
-                      </p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">
-                        {(client as any)?.email || user?.email || ""}
-                      </p>
+                      {(() => {
+                        const c = client as {
+                          company?: string; name?: string; email?: string; phone?: string;
+                          contactName?: string; billingAddress?: string; taxId?: string; website?: string;
+                        } | null | undefined;
+                        const company = c?.company || user?.company || c?.name || user?.name || "Client";
+                        const contact = c?.contactName;
+                        const address = c?.billingAddress;
+                        const email = c?.email || user?.email;
+                        const phone = c?.phone;
+                        return (
+                          <>
+                            <p className="font-semibold text-foreground">{company}</p>
+                            {contact && (
+                              <p className="mt-0.5 text-sm text-muted-foreground">{contact}</p>
+                            )}
+                            {address && (
+                              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+                                {address}
+                              </p>
+                            )}
+                            <div className="mt-2 space-y-0.5 text-sm text-muted-foreground">
+                              {email && <p>{email}</p>}
+                              {phone && <p>{phone}</p>}
+                              {c?.taxId && <p>VAT / Tax ID: {c.taxId}</p>}
+                              {c?.website && <p>{c.website}</p>}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -366,13 +406,13 @@ export default function InvoiceDetailPage({
                         >
                           <TableCell className="whitespace-normal break-words align-top py-3 font-medium leading-snug text-foreground">
                             {(() => {
-                              const [head, ...detail] = item.description.split(" · ");
+                              const { title, detail } = splitLine(item.description);
                               return (
                                 <>
-                                  <span className="block">{head}</span>
-                                  {detail.length > 0 && (
+                                  <span className="block">{title}</span>
+                                  {detail && (
                                     <span className="mt-0.5 block text-xs font-normal leading-snug text-muted-foreground">
-                                      {detail.join(" · ")}
+                                      {detail}
                                     </span>
                                   )}
                                 </>

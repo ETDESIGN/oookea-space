@@ -308,6 +308,10 @@ export const createClient = m({
     password: v.string(),
     company: v.optional(v.string()),
     phone: v.optional(v.string()),
+    contactName: v.optional(v.string()),
+    billingAddress: v.optional(v.string()),
+    taxId: v.optional(v.string()),
+    website: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     // Check email doesn't exist
@@ -382,6 +386,11 @@ export const updateClient = m({
     email: v.optional(v.string()),
     company: v.optional(v.string()),
     phone: v.optional(v.string()),
+    contactName: v.optional(v.string()),
+    billingAddress: v.optional(v.string()),
+    taxId: v.optional(v.string()),
+    website: v.optional(v.string()),
+    avatar: v.optional(v.string()),
     status: v.optional(v.union(v.literal("active"), v.literal("inactive"))),
   },
   handler: async (ctx, { token, id, ...updates }) => {

@@ -10,6 +10,11 @@ export default defineSchema({
     role: v.union(v.literal("admin"), v.literal("client")),
     company: v.optional(v.string()),
     phone: v.optional(v.string()),
+    // Billing identity — printed on invoices (Bill To) and archived with the client
+    contactName: v.optional(v.string()),
+    billingAddress: v.optional(v.string()),   // multi-line: street, city, postal, country
+    taxId: v.optional(v.string()),            // VAT / company registration number
+    website: v.optional(v.string()),
     avatar: v.optional(v.string()),
     status: v.union(v.literal("active"), v.literal("inactive")),
     // Co-branding

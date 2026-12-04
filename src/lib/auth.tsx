@@ -90,6 +90,7 @@ function AuthInner({ children }: { children: ReactNode }) {
           role: (result as any).role as "admin" | "client",
           company: (result as any).company ?? undefined,
           phone: (result as any).phone ?? undefined,
+          avatar: (result as any).avatar ?? undefined,
           status: (result as any).status as "active" | "inactive",
         };
         setUser(userData);

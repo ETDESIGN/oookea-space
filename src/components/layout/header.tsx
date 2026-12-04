@@ -27,7 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/lib/theme";
 import {
@@ -198,6 +198,9 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted outline-none">
               <Avatar className="h-8 w-8">
+                {user?.avatar && (
+                  <AvatarImage src={user.avatar} alt={user.name || "Profile"} className="object-cover" />
+                )}
                 <AvatarFallback className="bg-primary text-xs font-bold text-white">
                   {initials}
                 </AvatarFallback>
