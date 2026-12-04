@@ -150,8 +150,18 @@ export const updateInvoiceStatus = m({
     const invoice = await ctx.db.get(id);
     await ctx.db.patch(id, { status, updatedAt: Date.now() });
 
-    // Notify the client when an invoice is sent or marked paid
-    if (invoice && invoice.status !== status && (status === "sent" || status === "paid")) {
+    // Client pings are OFF during the invoicing debug phase (E, Dec 2026).
+    // This app sends NO email at all — there is no SMTP/Resend integration —
+    // but we also suppress the in-app notification so drafting invoices stays
+    // invisible to clients until invoicing is signed off. Set to true to
+    // restore "new invoice" / "marked paid" pings.
+    const NOTIFY_INVOICE_EVENTS = false;
+    if (
+      NOTIFY_INVOICE_EVENTS &&
+      invoice &&
+      invoice.status !== status &&
+      (status === "sent" || status === "paid")
+    ) {
       await ctx.db.insert("notifications", {
         userId: invoice.clientId,
         type: "invoice",

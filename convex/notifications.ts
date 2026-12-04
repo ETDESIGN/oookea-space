@@ -42,6 +42,20 @@ export const markRead = m({
   },
 });
 
+/** Remove a notification. Owners can clear their own; admins can clear anyone's
+ *  (used to wipe test pings created while the invoicing flow was being built). */
+export const deleteNotification = m({
+  args: { token: v.string(), id: v.id("notifications") },
+  handler: async (ctx, { token, id }) => {
+    const user = await requireUser(ctx, token);
+    const n = await ctx.db.get(id);
+    if (!n) return false;
+    if (n.userId !== user._id && user.role !== "admin") throw new Error("FORBIDDEN");
+    await ctx.db.delete(id);
+    return true;
+  },
+});
+
 export const markAllRead = m({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
