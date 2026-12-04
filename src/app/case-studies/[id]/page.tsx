@@ -208,9 +208,9 @@ function CaseStudyContent({ id }: { id: string }) {
       {/* ── Facts rail ─────────────────────────────────────── */}
       {facts.length > 0 && (
         <Reveal className="mt-14">
-          <div className="flex flex-wrap items-end gap-x-12 gap-y-6">
-            {facts.map((f) => (
-              <div key={f.label}>
+          <div className="grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:divide-x sm:divide-border">
+            {facts.map((f, i) => (
+              <div key={f.label} className={i === 0 ? "sm:pr-8" : "sm:px-8"}>
                 <p
                   className="font-display text-3xl font-bold tabular-nums leading-none"
                   style={{ color: accent }}
@@ -245,7 +245,7 @@ function CaseStudyContent({ id }: { id: string }) {
                 <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
                   {ch.title}
                 </h2>
-                <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground whitespace-pre-line">
+                <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground/80 whitespace-pre-line">
                   {ch.body}
                 </p>
               </div>
@@ -327,7 +327,7 @@ function CaseStudyContent({ id }: { id: string }) {
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
               Where it stands
             </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground whitespace-pre-line">
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground/80 whitespace-pre-line">
               {study.outcome}
             </p>
             {study.liveUrl && (
