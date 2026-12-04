@@ -27,6 +27,7 @@ export interface InvoicePDFProps {
   taxRate: number;
   taxAmount: number;
   total: number;
+  currency?: string;
   notes?: string;
 }
 
@@ -286,10 +287,10 @@ const styles = StyleSheet.create({
   },
 });
 
-function formatCurrency(amount: number): string {
+function formatCurrency(amount: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "USD",
+    currency,
   }).format(amount);
 }
 
@@ -407,10 +408,10 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                 {item.quantity}
               </Text>
               <Text style={[styles.tableCellMedium, styles.colPrice]}>
-                {formatCurrency(item.unitPrice)}
+                {formatCurrency(item.unitPrice, props.currency)}
               </Text>
               <Text style={[styles.tableCellBold, styles.colTotal]}>
-                {formatCurrency(item.total)}
+                {formatCurrency(item.total, props.currency)}
               </Text>
             </View>
           ))}
@@ -422,7 +423,7 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
             <View style={styles.totalsRow}>
               <Text style={styles.totalsLabel}>Subtotal</Text>
               <Text style={styles.totalsValue}>
-                {formatCurrency(props.subtotal)}
+                {formatCurrency(props.subtotal, props.currency)}
               </Text>
             </View>
             <View style={styles.totalsRow}>
@@ -430,13 +431,13 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                 Tax ({props.taxRate}%)
               </Text>
               <Text style={styles.totalsValue}>
-                {formatCurrency(props.taxAmount)}
+                {formatCurrency(props.taxAmount, props.currency)}
               </Text>
             </View>
             <View style={styles.grandTotalRow}>
               <Text style={styles.grandTotalLabel}>Grand Total</Text>
               <Text style={styles.grandTotalValue}>
-                {formatCurrency(props.total)}
+                {formatCurrency(props.total, props.currency)}
               </Text>
             </View>
           </View>

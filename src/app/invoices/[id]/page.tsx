@@ -180,6 +180,7 @@ export default function InvoiceDetailPage({
           taxRate={invoice.taxRate}
           taxAmount={invoice.taxAmount}
           total={invoice.total}
+          currency={fromCurrency}
           notes={invoice.notes}
         />
       );
