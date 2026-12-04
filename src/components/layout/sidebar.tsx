@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   LayoutDashboard,
   SwatchBook,
@@ -164,9 +165,16 @@ export function Sidebar({
       {/* User section */}
       <div className="border-t border-[#1E293B] p-3">
         <div className="flex items-center gap-3 rounded-lg px-3 py-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#6366F1] text-xs font-bold text-white">
-            {initials}
-          </div>
+          <Avatar className="h-8 w-8 shrink-0">
+            <AvatarImage
+              src={user?.avatar}
+              alt={user?.name || "User"}
+              className="object-cover"
+            />
+            <AvatarFallback className="bg-[#6366F1] text-xs font-bold text-white">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
           {!collapsed && (
             <div className="flex flex-1 items-center justify-between min-w-0">
               <div className="min-w-0">
