@@ -327,7 +327,7 @@ export default function InvoiceDetailPage({
                         </span>
                       </div>
                       <div className="pt-1">
-                        <InvoiceStatusBadge status={invoice.status} />
+                        <InvoiceStatusBadge status={invoice.status} audience={user?.role === "admin" ? "admin" : "client"} />
                       </div>
                     </div>
                   </div>

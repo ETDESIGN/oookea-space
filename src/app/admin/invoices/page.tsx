@@ -273,7 +273,7 @@ export default function AdminInvoicesPage() {
                       <TableCell className="text-muted-foreground">{formatDate(invoice.issueDate)}</TableCell>
                       <TableCell className="text-muted-foreground">{formatDate(invoice.dueDate)}</TableCell>
                       <TableCell className="font-semibold text-foreground">{formatCurrency(invoice.total, invoice.currency ?? "USD")}</TableCell>
-                      <TableCell><InvoiceStatusBadge status={invoice.status} /></TableCell>
+                      <TableCell><InvoiceStatusBadge status={invoice.status} audience="admin" /></TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button variant="ghost" size="sm" className="h-8 gap-1 text-primary hover:bg-primary/5" onClick={() => window.location.href = `/invoices/${invoice._id}`}>

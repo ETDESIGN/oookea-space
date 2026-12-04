@@ -25,7 +25,7 @@ import { CurrencySwitch, FxNote, convertAmount, useDisplayCurrency, useFxQuote }
 // Draft is an internal state — only admins get that filter.
 const CLIENT_FILTERS: { label: string; value: string }[] = [
   { label: "All", value: "all" },
-  { label: "Sent", value: "sent" },
+  { label: "Awaiting payment", value: "sent" },
   { label: "Paid", value: "paid" },
   { label: "Overdue", value: "overdue" },
 ];
@@ -208,7 +208,7 @@ export default function InvoicesPage() {
                         })()}
                       </TableCell>
                       <TableCell>
-                        <InvoiceStatusBadge status={invoice.status as "draft" | "sent" | "paid" | "overdue"} />
+                        <InvoiceStatusBadge status={invoice.status as "draft" | "sent" | "paid" | "overdue"} audience={isAdmin ? "admin" : "client"} />
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">

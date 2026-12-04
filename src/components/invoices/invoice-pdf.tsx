@@ -372,7 +372,17 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                 getStatusStyle(props.status),
               ]}
             >
-              <Text>{props.status.toUpperCase()}</Text>
+              <Text>
+                {(
+                  {
+                    draft: "DRAFT",
+                    sent: "AWAITING PAYMENT",
+                    paid: "PAID",
+                    overdue: "PAYMENT OVERDUE",
+                    cancelled: "CANCELLED",
+                  } as Record<string, string>
+                )[props.status] ?? props.status.toUpperCase()}
+              </Text>
             </View>
           </View>
         </View>
