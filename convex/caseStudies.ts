@@ -31,6 +31,20 @@ export const caseStudies = q({
   },
 });
 
+/** One published case study by id — same client scoping as the list. */
+export const caseStudyById = q({
+  args: { token: v.string(), id: v.id("caseStudies") },
+  handler: async (ctx, { token, id }) => {
+    const user = await requireUser(ctx, token);
+    const study = await ctx.db.get(id);
+    if (!study) return null;
+    if (user.role === "admin") return study;
+    const project = await ctx.db.get(study.projectId);
+    if (!project || project.clientId !== user._id) return null;
+    return study;
+  },
+});
+
 export const publishCaseStudy = m({
   args: {
     token: v.string(),
@@ -41,6 +55,31 @@ export const publishCaseStudy = m({
     coverUrl: v.optional(v.string()),
     year: v.number(),
     tags: v.optional(v.array(v.string())),
+    subtitle: v.optional(v.string()),
+    client: v.optional(v.string()),
+    role: v.optional(v.string()),
+    stack: v.optional(v.string()),
+    liveUrl: v.optional(v.string()),
+    accent: v.optional(v.string()),
+    facts: v.optional(
+      v.array(v.object({ value: v.string(), label: v.string() }))
+    ),
+    chapters: v.optional(
+      v.array(
+        v.object({
+          kicker: v.optional(v.string()),
+          title: v.string(),
+          body: v.string(),
+        })
+      )
+    ),
+    deliverables: v.optional(
+      v.array(v.object({ title: v.string(), note: v.optional(v.string()) }))
+    ),
+    gallery: v.optional(
+      v.array(v.object({ url: v.string(), label: v.optional(v.string()) }))
+    ),
+    outcome: v.optional(v.string()),
   },
   handler: async (ctx, { token, ...args }) => {
     await requireAdmin(ctx, token);

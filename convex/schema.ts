@@ -321,6 +321,32 @@ export default defineSchema({
     year: v.number(),
     tags: v.optional(v.array(v.string())),
     createdAt: v.number(),
+    // ── Editorial fields (optional; the detail page renders what exists) ──
+    subtitle: v.optional(v.string()),
+    client: v.optional(v.string()),
+    role: v.optional(v.string()),
+    stack: v.optional(v.string()),
+    liveUrl: v.optional(v.string()),
+    accent: v.optional(v.string()),     // brand ink used for eyebrow + rules
+    facts: v.optional(
+      v.array(v.object({ value: v.string(), label: v.string() }))
+    ),
+    chapters: v.optional(
+      v.array(
+        v.object({
+          kicker: v.optional(v.string()),
+          title: v.string(),
+          body: v.string(),
+        })
+      )
+    ),
+    deliverables: v.optional(
+      v.array(v.object({ title: v.string(), note: v.optional(v.string()) }))
+    ),
+    gallery: v.optional(
+      v.array(v.object({ url: v.string(), label: v.optional(v.string()) }))
+    ),
+    outcome: v.optional(v.string()),
   })
     .index("by_project", ["projectId"])
     .index("by_year", ["year"]),
