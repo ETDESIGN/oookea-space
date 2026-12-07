@@ -303,6 +303,7 @@ export const listClients = q({
 
 export const createClient = m({
   args: {
+    token: v.string(),
     name: v.string(),
     email: v.string(),
     password: v.string(),
@@ -314,6 +315,7 @@ export const createClient = m({
     website: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    await requireAdmin(ctx, args.token);
     // Check email doesn't exist
     const existing = await ctx.db
       .query("users")
@@ -322,7 +324,7 @@ export const createClient = m({
     if (existing) throw new Error("Email already registered");
 
     const passwordHash = await hashPassword(args.password);
-    const { password: _, ...rest } = args;
+    const { password: _, token: _t, ...rest } = args;
 
     return await ctx.db.insert("users", {
       ...rest,

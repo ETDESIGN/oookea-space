@@ -129,6 +129,7 @@ export default function ClientsManagementPage() {
   const handleAddClient = async () => {
     if (!newClient.name || !newClient.email) return;
     await createClient({
+      token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),
       name: newClient.name,
       email: newClient.email,
       password: newClient.password || "Welcome1!",
