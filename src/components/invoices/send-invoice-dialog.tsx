@@ -53,7 +53,7 @@ export function SendInvoiceDialog({
   invoiceNumber,
   invoiceStatus,
   defaultEmail,
-  defaultCc = "E@oookea.com",
+  defaultCc = "e@oookea.com",
   onSent,
 }: SendInvoiceDialogProps) {
   const [to, setTo] = useState("");
@@ -114,7 +114,7 @@ export function SendInvoiceDialog({
   useEffect(() => {
     if (open && invoiceId) {
       setTo(defaultEmail || "");
-      setCc(defaultCc || "E@oookea.com");
+      setCc(defaultCc || "e@oookea.com");
       setSubject("");
       setCustomMessage("");
       setMarkSent(true);
@@ -272,7 +272,7 @@ export function SendInvoiceDialog({
                   type="text"
                   value={cc}
                   onChange={(e) => setCc(e.target.value)}
-                  placeholder="E@oookea.com"
+                  placeholder="e@oookea.com"
                   className="border-border"
                 />
               </div>

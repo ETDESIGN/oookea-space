@@ -54,17 +54,20 @@ export const DEFAULT_SENDER = {
     "Unit 1A, Yonggui Court, Dihao Garden Phase 3\nZhangmutou, Dongguan, Guangdong, China",
   senderAddressCn: "广东省东莞市樟木头镇帝豪花园三期雍貴閣1A",
   contactEmail: "dereck@oookea.com",
-  ccEmail: "E@oookea.com",
+  ccEmail: "e@oookea.com",
 };
 
 export function resolveSender(settings?: PaymentSettingsDoc | null) {
+  const contactEmail = settings?.contactEmail || DEFAULT_SENDER.contactEmail;
+  const ccEmail = settings?.ccEmail || DEFAULT_SENDER.ccEmail;
   return {
     companyName: settings?.companyName || DEFAULT_SENDER.companyName,
     companyTagline: settings?.companyTagline || DEFAULT_SENDER.companyTagline,
     senderAddress: settings?.senderAddress || DEFAULT_SENDER.senderAddress,
     senderAddressCn: settings?.senderAddressCn || DEFAULT_SENDER.senderAddressCn,
-    contactEmail: settings?.contactEmail || DEFAULT_SENDER.contactEmail,
-    ccEmail: settings?.ccEmail || DEFAULT_SENDER.ccEmail,
+    contactEmail,
+    ccEmail,
+    invoiceEmail: (ccEmail || "e@oookea.com").toLowerCase(),
   };
 }
 

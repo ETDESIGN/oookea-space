@@ -484,7 +484,7 @@ export default function AdminInvoicesPage() {
             invoiceNumber={sendTarget?.number}
             invoiceStatus={sendTarget?.status}
             defaultEmail={sendTarget?.email}
-            defaultCc={paySettings?.ccEmail || "E@oookea.com"}
+            defaultCc={paySettings?.ccEmail || "e@oookea.com"}
           />
         </div>
       </AppLayout>

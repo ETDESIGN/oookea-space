@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
       customMessage,
       previewOnly = false,
       markSent = true,
+      isTest = false,
     } = body as {
       token?: string;
       invoiceId?: string;
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
       customMessage?: string;
       previewOnly?: boolean;
       markSent?: boolean;
+      isTest?: boolean;
     };
 
     if (!token || !invoiceId) {
@@ -67,7 +69,8 @@ export async function POST(req: NextRequest) {
     const { invoice, client, paymentSettings, fx } = bundle;
     const sender = resolveSender(paymentSettings as PaymentSettingsDoc | null);
     const to = (toOverride || client?.email || "").trim();
-    const cc = (ccOverride !== undefined ? ccOverride : sender.ccEmail || "").trim();
+    const rawCc = (ccOverride !== undefined ? ccOverride : sender.ccEmail || "").trim();
+    const cc = rawCc.toLowerCase() === to.toLowerCase() ? "" : rawCc;
 
     // Ensure shareToken exists (real token on send, or existing / preview placeholder)
     let shareToken = invoice.shareToken;
@@ -217,6 +220,20 @@ export async function POST(req: NextRequest) {
         },
       ],
     });
+
+    if (isTest) {
+      return NextResponse.json({
+        ok: true,
+        test: true,
+        messageId: info.messageId,
+        to,
+        cc: cc || null,
+        subject: finalSubject,
+        publicUrl,
+        status: invoice.status,
+        emailedAt: null,
+      });
+    }
 
     // Record email metadata + promote draft -> sent in Convex
     const recorded = await convex.mutation(api.invoices.recordInvoiceEmailed, {

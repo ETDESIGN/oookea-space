@@ -449,7 +449,7 @@ export function PaymentSettingsDialog({
                 <Input value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
               </div>
               <div className="grid gap-1.5">
-                <Label>Default CC Email</Label>
+                <Label>Invoice &amp; CC Email (printed on PDF)</Label>
                 <Input value={ccEmail} onChange={(e) => setCcEmail(e.target.value)} />
               </div>
             </div>

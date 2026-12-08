@@ -536,7 +536,7 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
               <Text style={styles.brandName}>{pdfSafeText(sender.companyName)}</Text>
               <Text style={styles.brandTagline}>{pdfSafeText(sender.companyTagline)}</Text>
               <Text style={styles.brandContact}>
-                {sender.contactEmail}
+                {sender.invoiceEmail}
                 {"\n"}
                 {pdfSafeText(sender.senderAddress)}
               </Text>
@@ -815,7 +815,7 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
         <View style={styles.footer}>
           <Text style={styles.footerText}>Thank you for your business!</Text>
           <Text style={styles.footerEmail}>
-            {sender.contactEmail}  |  space.oookea.com
+            {sender.invoiceEmail}  |  space.oookea.com
           </Text>
         </View>
       </Page>

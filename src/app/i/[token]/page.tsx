@@ -256,7 +256,7 @@ export default function PublicInvoicePage({
                     <h2 className="text-xl font-bold text-foreground">{sender.companyName}</h2>
                     <p className="text-xs font-medium text-muted-foreground">{sender.companyTagline}</p>
                     <div className="mt-1.5 space-y-0.5 text-sm text-muted-foreground">
-                      <p>{sender.contactEmail}</p>
+                      <p>{sender.invoiceEmail}</p>
                       <p className="whitespace-pre-line">{sender.senderAddress}</p>
                       {sender.senderAddressCn && (
                         <p className="text-xs text-muted-foreground/80">{sender.senderAddressCn}</p>
@@ -447,7 +447,7 @@ export default function PublicInvoicePage({
                 <p className="text-sm text-muted-foreground">Thank you for your business!</p>
                 <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                   <Mail className="h-3 w-3" />
-                  <span>{sender.contactEmail}</span>
+                  <span>{sender.invoiceEmail}</span>
                 </div>
               </div>
             </div>
