@@ -152,6 +152,18 @@ export const updateInvoice = m({
   },
 });
 
+/** Admin: permanently delete an invoice (e.g. a draft that will never be sent). */
+export const deleteInvoice = m({
+  args: { token: v.string(), id: v.id("invoices") },
+  handler: async (ctx, { token, id }) => {
+    await requireAdmin(ctx, token);
+    const invoice = await ctx.db.get(id);
+    if (!invoice) throw new Error("Invoice not found");
+    await ctx.db.delete(id);
+    return true;
+  },
+});
+
 export const updateInvoiceStatus = m({
   args: { token: v.string(), id: v.id("invoices"), status: v.union(v.literal("draft"), v.literal("sent"), v.literal("paid"), v.literal("overdue"), v.literal("cancelled")) },
   handler: async (ctx, { token, id, status }) => {
