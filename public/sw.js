@@ -1,5 +1,5 @@
 // Oookea Space service worker — network-first with offline fallback for shell.
-const CACHE = "oookea-shell-v1";
+const CACHE = "oookea-shell-v2";
 const SHELL = ["/login", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

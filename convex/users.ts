@@ -191,7 +191,12 @@ export const getCurrentUser = q({
 export const getUserById = q({
   args: { token: v.string(), id: v.id("users") },
   handler: async (ctx, { token, id }) => {
-    const user = await requireUser(ctx, token);
+    // Boot-time identity probe: some browsers fire this before/around login
+    // with an empty or expired session token. Return null instead of throwing
+    // UNAUTHENTICATED so a stale session degrades to "logged out" instead of
+    // crashing the page (convex/react rethrows query errors into the tree).
+    const user = await requireUser(ctx, token).catch(() => null);
+    if (!user) return null;
     // Users may read their own record; admins may read anyone's.
     if (user.role !== "admin" && user._id !== id) return null;
     const target = await ctx.db.get(id);

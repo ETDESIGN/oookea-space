@@ -42,40 +42,54 @@ function AuthInner({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [storedUserId, setStoredUserId] = useState<string | null>(null);
+  const [storedToken, setStoredToken] = useState<string | null>(null);
 
-  // Check stored session on mount (client only)
+  // Check stored session on mount (client only). Never fire the identity
+  // query with an empty token — some browsers (session restore, cleared
+  // storage) keep oookea_user_id without a valid oookea_session, and an
+  // unauthenticated Convex query crashes the React tree.
   useEffect(() => {
-    const stored = localStorage.getItem("oookea_user_id");
-    if (stored) setStoredUserId(stored);
-    else setIsLoading(false);
+    const id = localStorage.getItem("oookea_user_id");
+    const token = localStorage.getItem("oookea_session");
+    if (id && token) {
+      setStoredUserId(id);
+      setStoredToken(token);
+    } else {
+      if (id) localStorage.removeItem("oookea_user_id");
+      setIsLoading(false);
+    }
   }, []);
 
-  // Fetch user from Convex when we have a stored ID
+  // Fetch user from Convex when we have a stored ID + token
   const convexUser = useQuery(
     api.projects.getUserById,
-    storedUserId ? { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  id: storedUserId as Id<"users"> } : "skip"
+    storedUserId && storedToken
+      ? { token: storedToken, id: storedUserId as Id<"users"> }
+      : "skip"
   );
 
   useEffect(() => {
-    if (convexUser !== undefined) {
-      if (convexUser) {
-        setUser({
-          id: (convexUser as any)._id,
-          name: (convexUser as any).name,
-          email: (convexUser as any).email,
-          role: (convexUser as any).role as "admin" | "client",
-          company: (convexUser as any).company ?? undefined,
-          phone: (convexUser as any).phone ?? undefined,
-          avatar: (convexUser as any).avatar ?? undefined,
-          status: (convexUser as any).status as "active" | "inactive",
-        });
-      } else {
-        localStorage.removeItem("oookea_user_id");
-        setStoredUserId(null);
-        setUser(null);
-      }
-      setIsLoading(false);
+    if (convexUser === undefined) return;
+    if (convexUser) {
+      setUser({
+        id: (convexUser as any)._id,
+        name: (convexUser as any).name,
+        email: (convexUser as any).email,
+        role: (convexUser as any).role as "admin" | "client",
+        company: (convexUser as any).company ?? undefined,
+        phone: (convexUser as any).phone ?? undefined,
+        avatar: (convexUser as any).avatar ?? undefined,
+        status: (convexUser as any).status as "active" | "inactive",
+      });
+    } else {
+      // null = unknown user or expired/invalid session → clean logout
+      localStorage.removeItem("oookea_user_id");
+      localStorage.removeItem("oookea_session");
+      setStoredUserId(null);
+      setStoredToken(null);
+      setUser(null);
     }
+    setIsLoading(false);
   }, [convexUser]);
 
   const login = useCallback(async (email: string, password: string) => {
