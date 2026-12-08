@@ -1,6 +1,7 @@
-/** Oookea "Talk" mark - logo v1 (2026-12-09): one ring whose stroke flows out into a speech-bubble tail.
- *  Outer radius 100, stroke 33.3, box 246.271 x 236.4. Source of truth: public/brand/oookea-mark.svg
- *  (generator: ~/Deliverables/oookea/_work/final_logo.py). Never replace it with a typed letter O. */
+/** Oookea "Talk" mark - logo v1.1 (2026-12-09): EXACT concept-sheet geometry, pixel-diff verified.
+ *  Ring outer radius 335, stroke 112, ink box 848.25 x 765.67 (1000-box units). Source of truth:
+ *  public/brand/oookea-mark.svg; generator ~/Deliverables/oookea/_work/final_logo.py.
+ *  Never replace it with a typed letter O, and never "clean up" the outline - it is approved as-is. */
 export const OOOKEA_MARK_PATH =
-  "M163.636,198.481Q87.506,241.986 0,236.4Q47.139,209.576 96.271,186.603A100,100 0 1 1 163.636,198.481ZM212.937,100A66.667,66.667 0 1 0 79.604,100A66.667,66.667 0 1 0 212.937,100Z";
-export const OOOKEA_MARK_VIEWBOX = "0 0 246.271 236.4";
+  "M616.77,653.6C361.89,736.42 83.75,620.61 0,765.67Q194.61,742.08 355.98,630.79 A335,335 0 1 1 616.77,653.6Z M736.25,335A223,223 0 1 1 290.25,335A223,223 0 1 1 736.25,335Z";
+export const OOOKEA_MARK_VIEWBOX = "0 0 848.25 765.67";

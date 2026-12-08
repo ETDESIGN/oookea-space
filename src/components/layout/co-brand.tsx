@@ -115,7 +115,7 @@ export function CoBrandLockup({ size = "md", tone = "light", className }: CoBran
             "shadow-[0_2px_12px_-2px_rgba(99,102,241,0.5)]"
           )}
         >
-          <OookeaMark className="h-[62%] w-auto text-white" />
+          <OookeaMark className="h-[54%] w-auto text-white" />
         </div>
         <div className="hidden flex-col leading-none sm:flex">
           <span className={cn(nameSize, "font-bold tracking-tight", textPrimary)}>

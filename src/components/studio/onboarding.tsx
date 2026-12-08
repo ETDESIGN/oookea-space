@@ -61,7 +61,7 @@ export function Onboarding() {
                 transition={{ delay: 0.1, type: "spring", stiffness: 260, damping: 18 }}
                 className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-[0_8px_40px_-8px_rgba(99,102,241,0.7)]"
               >
-                <OookeaMark className="h-[62%] w-auto text-white" />
+                <OookeaMark className="h-[54%] w-auto text-white" />
               </motion.div>
               <h1 className="font-display mt-6 text-2xl font-bold text-zinc-50">
                 Welcome to your Oookea Space, {firstName}

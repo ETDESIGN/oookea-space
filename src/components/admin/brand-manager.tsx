@@ -68,7 +68,7 @@ export function BrandManager({ clientId }: { clientId: string }) {
         <span className="text-xs font-light text-muted-foreground">×</span>
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5]">
-            <OookeaMark className="h-[62%] w-auto text-white" />
+            <OookeaMark className="h-[54%] w-auto text-white" />
           </div>
           <div className="flex flex-col leading-none">
             <span className="text-sm font-bold tracking-tight">Oookea</span>

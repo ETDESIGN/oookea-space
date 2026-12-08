@@ -96,7 +96,7 @@ export default function LoginPage() {
                 <span className="text-xs font-light text-zinc-400">×</span>
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-[0_2px_12px_-2px_rgba(99,102,241,0.5)]">
-                    <OookeaMark className="h-[62%] w-auto text-white" />
+                    <OookeaMark className="h-[54%] w-auto text-white" />
                   </div>
                   <div className="flex flex-col leading-none">
                     <span className="text-sm font-bold tracking-tight text-zinc-100">Oookea</span>
@@ -107,7 +107,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-lg shadow-[#6366F1]/30">
-                  <OookeaMark className="h-[62%] w-auto text-white" />
+                  <OookeaMark className="h-[54%] w-auto text-white" />
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
                   Oookea
