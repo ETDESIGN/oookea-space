@@ -68,9 +68,11 @@ export function LanguageSwitcher({ onDark = false }: LanguageSwitcherProps) {
                 <span className="truncate text-sm font-medium leading-tight text-foreground">
                   {LOCALE_META[l].label}
                 </span>
-                <span className="truncate text-[10px] leading-tight text-muted-foreground">
-                  {LOCALE_META[l].english}
-                </span>
+                {LOCALE_META[l].english !== LOCALE_META[l].label && (
+                  <span className="truncate text-[10px] leading-tight text-muted-foreground">
+                    {LOCALE_META[l].english}
+                  </span>
+                )}
               </span>
               {active && <Check className="ml-auto h-4 w-4 shrink-0 text-primary" />}
             </DropdownMenuItem>
