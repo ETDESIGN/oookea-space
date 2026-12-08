@@ -217,7 +217,7 @@ export function buildInvoiceEmail(input: BuildInvoiceEmailInput): {
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td>
-                    <div style="display:inline-block;background-color:#6366F1;color:#FFFFFF;font-weight:700;font-size:15px;width:32px;height:32px;line-height:32px;text-align:center;border-radius:8px;vertical-align:middle;">O</div>
+                    <img src="https://space.oookea.com/brand/oookea-tile-128.png" width="32" height="32" alt="" style="display:inline-block;vertical-align:middle;border:0;border-radius:8px;" />
                     <span style="margin-left:10px;font-size:17px;font-weight:700;color:#FFFFFF;vertical-align:middle;">${esc(sender.companyName)}</span>
                     <span style="margin-left:6px;font-size:12px;color:#CBD5E1;vertical-align:middle;">${esc(sender.companyTagline)}</span>
                   </td>

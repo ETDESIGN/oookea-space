@@ -25,7 +25,14 @@ const grotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: "Oookea — Digital Atelier",
   description: "Your creative project management portal",
-  icons: { icon: "/favicon.ico", apple: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

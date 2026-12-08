@@ -6,6 +6,8 @@
 **Stack:** Next.js 15, TypeScript, shadcn/ui v4, Tailwind CSS, Convex, Framer Motion
 **Live URL:** https://incredible-puffpuff-8e526b.netlify.app
 **Brand:** Oookea — Digital Atelier
+**Logo:** "Talk" mark v1 (ring with a speech-bubble tail). Use `<OookeaMark />`
+(`src/components/brand/oookea-mark.tsx`, `currentColor`) or the files in `public/brand/`. Spec + history: `BRAND.md`.
 
 ## Architecture
 - **Frontend:** Next.js 15 App Router, React, TypeScript
@@ -77,7 +79,7 @@ See `ACCESS.md` in repo root.
 - Notification bell needs real-time subscription
 - Module embed iframes depend on module type
 - Custom domain setup (space.oookea.com) — needs DNS config
-- Logo integration — 2 concepts generated, pending selection
+- Logo integration — DONE 2026-12-09: "Talk" mark v1 everywhere (see BRAND.md). Never render a typed letter O.
 
 ## Related Files
 - **Blueprint:** `~/.openclaw/workspace/oookea-client-portal/blueprint.md`
