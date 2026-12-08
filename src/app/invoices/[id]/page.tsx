@@ -1,11 +1,12 @@
 "use client";
 
 import { use, useState, useCallback } from "react";
-import { ProtectedRoute } from "@/lib/auth";
-import { useAuth } from "@/lib/auth";
+import { ProtectedRoute, useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/app-layout";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { InvoicePDFDocument } from "@/components/invoices/invoice-pdf";
+import { InvoicePaymentPanel } from "@/components/invoices/payment-panel";
+import { SendInvoiceDialog } from "@/components/invoices/send-invoice-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -26,12 +27,26 @@ import {
   Calendar,
   Hash,
   Loader2,
-  Banknote,
+  Link2,
+  Check,
+  Send,
 } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
-import { useQuery } from "convex/react";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
-import { CurrencySwitch, FxNote, convertAmount, useDisplayCurrency, useFxQuote } from "@/components/invoices/currency";
+import { Id } from "../../../../convex/_generated/dataModel";
+import {
+  CurrencySwitch,
+  FxNote,
+  convertAmount,
+  useDisplayCurrency,
+  useFxQuote,
+} from "@/components/invoices/currency";
+import {
+  generateInvoicePdfQrSet,
+  resolveSender,
+  type PaymentSettingsDoc,
+} from "@/lib/payment-qr";
 
 /** "Back-end — contenu · DNS" → { title: "Back-end", detail: "contenu · DNS" } */
 function splitLine(description: string): { title: string; detail?: string } {
@@ -43,93 +58,12 @@ function splitLine(description: string): { title: string; detail?: string } {
     detail: description.slice(idx + sep.length).trim() || undefined,
   };
 }
-import { Id } from "../../../../convex/_generated/dataModel";
 
 function formatCurrency(amount: number, currency = "USD"): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
   }).format(amount);
-}
-
-/** How-to-pay card — reads E's public payment settings. */
-function PaymentInstructions() {
-  const settings = useQuery(api.payment.getPaymentSettings, {});
-  if (settings === undefined) return null;
-  if (!settings) return null;
-  const hasBank = settings.accountNumber || settings.bankName || settings.accountName;
-  if (!hasBank && !(settings.methods && settings.methods.length) && !settings.instructions) {
-    return null;
-  }
-  return (
-    <>
-      <Separator className="my-8 bg-border" />
-      <div className="rounded-xl border border-primary/30 bg-primary/5 p-5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Banknote className="h-4 w-4 text-primary" />
-          How to pay this invoice
-        </p>
-        <div className="mt-3 space-y-3 text-sm">
-          {hasBank && (
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Bank transfer
-              </p>
-              {settings.accountName && (
-                <p className="text-foreground">
-                  <span className="text-muted-foreground">Account name: </span>
-                  {settings.accountName}
-                </p>
-              )}
-              {settings.bankName && (
-                <p className="text-foreground">
-                  <span className="text-muted-foreground">Bank: </span>
-                  {settings.bankName}
-                </p>
-              )}
-              {settings.accountNumber && (
-                <p className="text-foreground font-mono">
-                  <span className="font-sans text-muted-foreground">Account / IBAN: </span>
-                  {settings.accountNumber}
-                </p>
-              )}
-              {settings.swiftBic && (
-                <p className="text-foreground font-mono">
-                  <span className="font-sans text-muted-foreground">SWIFT/BIC: </span>
-                  {settings.swiftBic}
-                </p>
-              )}
-            </div>
-          )}
-          {settings.methods && settings.methods.length > 0 && (
-            <div className="space-y-1">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Other ways to pay
-              </p>
-              {settings.methods.map((m: { label: string; value: string; note?: string }) => (
-                <p key={m.label} className="text-foreground">
-                  <span className="text-muted-foreground">{m.label}: </span>
-                  <span className="font-mono">{m.value}</span>
-                  {m.note && <span className="block text-xs text-muted-foreground">{m.note}</span>}
-                </p>
-              ))}
-            </div>
-          )}
-          {settings.instructions && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {settings.instructions}
-            </p>
-          )}
-          {settings.contactEmail && (
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Mail className="h-3 w-3" />
-              Paid already? Tell us at {settings.contactEmail} and we&apos;ll mark it paid the same day.
-            </p>
-          )}
-        </div>
-      </div>
-    </>
-  );
 }
 
 function formatDate(dateStr: string): string {
@@ -148,16 +82,24 @@ export default function InvoiceDetailPage({
   const { user } = useAuth();
   const { id } = use(params);
   const [generatingPDF, setGeneratingPDF] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
+
+  const sessionToken =
+    typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
 
   const invoice = useQuery(
     api.projects.getInvoice,
-    id ? { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  id: id as Id<"invoices"> } : "skip"
+    id ? { token: sessionToken, id: id as Id<"invoices"> } : "skip"
   );
 
-  // Multi-currency display — the invoice keeps its own currency; this only
-  // changes how the amounts are read (protected FX rate, see convex/fx.ts).
-  const fxToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
-  const fx = useFxQuote(fxToken);
+  const paySettings = useQuery(api.payment.getPaymentSettings, {}) as
+    | PaymentSettingsDoc
+    | null
+    | undefined;
+  const ensureShareToken = useMutation(api.invoices.ensureInvoiceShareToken);
+
+  const fx = useFxQuote(sessionToken);
   const fromCurrency = (invoice as { currency?: string } | null | undefined)?.currency ?? "USD";
   const [display, setDisplay] = useDisplayCurrency(fromCurrency);
   const converting = display !== fromCurrency;
@@ -167,16 +109,44 @@ export default function InvoiceDetailPage({
     return formatCurrency(conv ?? amount, display);
   };
 
-  // Fetch client info for the invoice
   const client = useQuery(
     api.projects.getUserById,
-    invoice ? { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  id: invoice.clientId } : "skip"
+    invoice ? { token: sessionToken, id: invoice.clientId } : "skip"
   );
+
+  const sender = resolveSender(paySettings);
+  const isAdmin = user?.role === "admin";
+
+  const handleCopyPublicLink = useCallback(async () => {
+    if (!invoice) return;
+    try {
+      const tokenStr =
+        (invoice as any).shareToken ||
+        (await ensureShareToken({ token: sessionToken, id: invoice._id }));
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://space.oookea.com";
+      await navigator.clipboard.writeText(`${origin}/i/${tokenStr}`);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch (err) {
+      console.error("Failed to copy share link:", err);
+    }
+  }, [invoice, ensureShareToken, sessionToken]);
 
   const handleDownloadPDF = useCallback(async () => {
     if (!invoice) return;
     setGeneratingPDF(true);
     try {
+      const qrCodes = await generateInvoicePdfQrSet({
+        settings: paySettings,
+        invoiceNumber: invoice.number,
+        invoiceCurrency: fromCurrency,
+        invoiceTotal: invoice.total,
+        fx,
+      });
+      const shareTok = (invoice as any).shareToken as string | undefined;
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://space.oookea.com";
+      const publicUrl = shareTok ? `${origin}/i/${shareTok}` : undefined;
+
       const doc = (
         <InvoicePDFDocument
           invoiceNumber={invoice.number}
@@ -198,6 +168,9 @@ export default function InvoiceDetailPage({
           total={invoice.total}
           currency={fromCurrency}
           notes={invoice.notes}
+          paymentSettings={paySettings}
+          qrCodes={qrCodes}
+          publicUrl={publicUrl}
         />
       );
       const blob = await pdf(doc).toBlob();
@@ -214,7 +187,7 @@ export default function InvoiceDetailPage({
     } finally {
       setGeneratingPDF(false);
     }
-  }, [invoice, client, user]);
+  }, [invoice, client, user, paySettings, fromCurrency, fx]);
 
   if (invoice === undefined) {
     return (
@@ -243,23 +216,59 @@ export default function InvoiceDetailPage({
     );
   }
 
+  const showPaymentPanel =
+    invoice.status === "sent" ||
+    invoice.status === "overdue" ||
+    (isAdmin && invoice.status === "draft");
+
   return (
     <ProtectedRoute>
       <AppLayout>
         <div className="space-y-6">
           {/* Breadcrumb & Actions */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
             <div className="flex items-center gap-3">
               <a
-                href="/invoices"
+                href={isAdmin ? "/admin/invoices" : "/invoices"}
                 className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Invoices
               </a>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <CurrencySwitch value={display} onChange={setDisplay} />
+              {isAdmin && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                    onClick={handleCopyPublicLink}
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="h-4 w-4 text-[#22C55E]" />
+                        Copied link
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-4 w-4" />
+                        Pay Link
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5"
+                    onClick={() => setSendOpen(true)}
+                  >
+                    <Send className="h-4 w-4" />
+                    Email Invoice
+                  </Button>
+                </>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -296,11 +305,14 @@ export default function InvoiceDetailPage({
                       O
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-foreground">Oookea</h2>
-                      <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-                        <p>hello@oookea.com</p>
-                        <p>123 Innovation Drive, Suite 400</p>
-                        <p>San Francisco, CA 94107</p>
+                      <h2 className="text-xl font-bold text-foreground">{sender.companyName}</h2>
+                      <p className="text-xs font-medium text-muted-foreground">{sender.companyTagline}</p>
+                      <div className="mt-1.5 space-y-0.5 text-sm text-muted-foreground">
+                        <p>{sender.contactEmail}</p>
+                        <p className="whitespace-pre-line">{sender.senderAddress}</p>
+                        {sender.senderAddressCn && (
+                          <p className="text-xs text-muted-foreground/80">{sender.senderAddressCn}</p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -327,7 +339,7 @@ export default function InvoiceDetailPage({
                         </span>
                       </div>
                       <div className="pt-1">
-                        <InvoiceStatusBadge status={invoice.status} audience={user?.role === "admin" ? "admin" : "client"} />
+                        <InvoiceStatusBadge status={invoice.status} audience={isAdmin ? "admin" : "client"} />
                       </div>
                     </div>
                   </div>
@@ -398,56 +410,47 @@ export default function InvoiceDetailPage({
                 <Separator className="my-8 bg-border" />
 
                 {/* Line Items */}
-                <div className="rounded-lg border border-border overflow-hidden">
+                <div className="overflow-x-auto rounded-lg border border-border">
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-background hover:bg-transparent">
-                        <TableHead className="w-[52%] whitespace-normal text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <TableRow className="border-b border-border bg-muted/60 hover:bg-muted/60">
+                        <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Description
                         </TableHead>
-                        <TableHead className="w-[8%] whitespace-nowrap text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="w-20 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Qty
                         </TableHead>
-                        <TableHead className="w-[20%] whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="w-32 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Unit Price
                         </TableHead>
-                        <TableHead className="w-[20%] whitespace-nowrap text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <TableHead className="w-32 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Total
                         </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {invoice.items.map((item, idx) => (
-                        <TableRow
-                          key={idx}
-                          className="border-b border-border last:border-0 hover:bg-background"
-                        >
-                          <TableCell className="whitespace-normal break-words align-top py-3 font-medium leading-snug text-foreground">
-                            {(() => {
-                              const { title, detail } = splitLine(item.description);
-                              return (
-                                <>
-                                  <span className="block">{title}</span>
-                                  {detail && (
-                                    <span className="mt-0.5 block text-xs font-normal leading-snug text-muted-foreground">
-                                      {detail}
-                                    </span>
-                                  )}
-                                </>
-                              );
-                            })()}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap align-top py-3 text-center text-muted-foreground">
-                            {item.quantity}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap align-top py-3 text-right text-muted-foreground">
-                            {fmt(item.unitPrice)}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap align-top py-3 text-right font-semibold text-foreground">
-                            {fmt(item.total)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
+                      {invoice.items.map((item, idx) => {
+                        const { title, detail } = splitLine(item.description);
+                        return (
+                          <TableRow key={idx} className="border-b border-border last:border-0">
+                            <TableCell className="py-3.5">
+                              <p className="font-medium text-foreground">{title}</p>
+                              {detail && (
+                                <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-center text-muted-foreground">
+                              {item.quantity}
+                            </TableCell>
+                            <TableCell className="text-right text-muted-foreground">
+                              {fmt(item.unitPrice)}
+                            </TableCell>
+                            <TableCell className="text-right font-semibold text-foreground">
+                              {fmt(item.total)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
@@ -479,9 +482,23 @@ export default function InvoiceDetailPage({
                   </div>
                 </div>
 
-                {/* How to pay — manual payment instructions (no processor) */}
-                {(invoice.status === "sent" || invoice.status === "overdue") && (
-                  <PaymentInstructions />
+                {/* How to pay — interactive multi-rail payment panel */}
+                {showPaymentPanel && (
+                  <div>
+                    {isAdmin && invoice.status === "draft" && (
+                      <p className="mt-6 text-[11px] font-medium text-[#F59E0B] print:hidden">
+                        Admin preview — clients see the payment panel below once the invoice is sent.
+                      </p>
+                    )}
+                    <InvoicePaymentPanel
+                      settings={paySettings}
+                      invoiceNumber={invoice.number}
+                      invoiceTotal={invoice.total}
+                      invoiceCurrency={fromCurrency}
+                      displayCurrency={display}
+                      fx={fx}
+                    />
+                  </div>
                 )}
 
                 {/* Notes */}
@@ -507,13 +524,25 @@ export default function InvoiceDetailPage({
                   </p>
                   <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                     <Mail className="h-3 w-3" />
-                    <span>hello@oookea.com</span>
+                    <span>{sender.contactEmail}</span>
                   </div>
                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
+
+        {isAdmin && (
+          <SendInvoiceDialog
+            open={sendOpen}
+            onOpenChange={setSendOpen}
+            invoiceId={invoice._id}
+            invoiceNumber={invoice.number}
+            invoiceStatus={invoice.status}
+            defaultEmail={(client as any)?.email || ""}
+            defaultCc={sender.ccEmail}
+          />
+        )}
       </AppLayout>
     </ProtectedRoute>
   );

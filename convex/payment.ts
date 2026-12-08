@@ -18,6 +18,10 @@ export const getPaymentSettings = q({
 export const savePaymentSettings = mutation({
   args: {
     token: v.string(),
+    companyName: v.optional(v.string()),
+    companyTagline: v.optional(v.string()),
+    senderAddress: v.optional(v.string()),
+    senderAddressCn: v.optional(v.string()),
     accountName: v.optional(v.string()),
     bankName: v.optional(v.string()),
     accountNumber: v.optional(v.string()),
@@ -31,8 +35,40 @@ export const savePaymentSettings = mutation({
         })
       )
     ),
+    channels: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          title: v.string(),
+          subtitle: v.optional(v.string()),
+          kind: v.union(
+            v.literal("sepa"),
+            v.literal("bank"),
+            v.literal("wise"),
+            v.literal("china_bank"),
+            v.literal("wechat")
+          ),
+          currencies: v.array(v.string()),
+          accountName: v.optional(v.string()),
+          bankName: v.optional(v.string()),
+          bankCode: v.optional(v.string()),
+          branchName: v.optional(v.string()),
+          branchCode: v.optional(v.string()),
+          branchAddress: v.optional(v.string()),
+          accountNumber: v.optional(v.string()),
+          swiftBic: v.optional(v.string()),
+          cnapsCode: v.optional(v.string()),
+          payUrl: v.optional(v.string()),
+          payHandle: v.optional(v.string()),
+          qrPayload: v.optional(v.string()),
+          note: v.optional(v.string()),
+          enabled: v.optional(v.boolean()),
+        })
+      )
+    ),
     instructions: v.optional(v.string()),
     contactEmail: v.optional(v.string()),
+    ccEmail: v.optional(v.string()),
     defaultCurrency: v.optional(v.string()),
   },
   handler: async (ctx, { token, ...fields }) => {
@@ -87,7 +123,9 @@ export const moneyOverview = q({
     const settings = await ctx.db.query("paymentSettings").first();
     const settingsConfigured = !!(
       settings &&
-      (settings.accountNumber || (settings.methods && settings.methods.length > 0))
+      (settings.accountNumber ||
+        (settings.methods && settings.methods.length > 0) ||
+        (settings.channels && settings.channels.some((c) => c.enabled !== false)))
     );
 
     return {

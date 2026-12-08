@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ProtectedRoute, useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/app-layout";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
+import { PaymentSettingsDialog } from "@/components/invoices/payment-settings-dialog";
+import { SendInvoiceDialog } from "@/components/invoices/send-invoice-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -17,11 +18,12 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Search, Plus, Eye, CheckCircle2, Trash2, FileText, DollarSign, AlertCircle, Clock, X, Landmark,
+  Search, Plus, Eye, CheckCircle2, FileText, DollarSign, AlertCircle, Clock, X, Landmark, Send, Link2, Check, Mail,
 } from "lucide-react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
+import type { PaymentSettingsDoc } from "@/lib/payment-qr";
 
 const statusFilters = [
   { label: "All", value: "all" },
@@ -52,52 +54,43 @@ export default function AdminInvoicesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newClient, setNewClient] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
-  const [newTaxRate, setNewTaxRate] = useState("10");
+  const [newTaxRate, setNewTaxRate] = useState("0");
   const [newCurrency, setNewCurrency] = useState("CNY");
   const [newNotes, setNewNotes] = useState("");
   const [lineItems, setLineItems] = useState<LineItemForm[]>([
     { id: crypto.randomUUID(), description: "", quantity: 1, unitPrice: 0 },
   ]);
 
-  const invoices = useQuery(api.projects.listInvoices, { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""), });
-  const clients = useQuery(api.projects.listClients, { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""), });
+  const sessionToken =
+    typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
+
+  const invoices = useQuery(api.projects.listInvoices, { token: sessionToken });
+  const clients = useQuery(api.projects.listClients, { token: sessionToken });
   const createInvoice = useMutation(api.projects.createInvoice);
   const updateStatus = useMutation(api.projects.updateInvoiceStatus);
-  const money = useQuery(api.payment.moneyOverview, { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""), });
-  const paySettings = useQuery(api.payment.getPaymentSettings, {});
-  const savePay = useMutation(api.payment.savePaymentSettings);
+  const ensureShareToken = useMutation(api.invoices.ensureInvoiceShareToken);
+  const money = useQuery(api.payment.moneyOverview, { token: sessionToken });
+  const paySettings = useQuery(api.payment.getPaymentSettings, {}) as
+    | PaymentSettingsDoc
+    | null
+    | undefined;
+
   const [payOpen, setPayOpen] = useState(false);
-  const [pay, setPay] = useState({ accountName: "", bankName: "", accountNumber: "", swiftBic: "", instructions: "", contactEmail: "", methodLabel: "", methodValue: "" });
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sendTarget, setSendTarget] = useState<{
+    id: string;
+    number: string;
+    status: string;
+    email: string;
+  } | null>(null);
 
-  const openPayEditor = () => {
-    setPay({
-      accountName: paySettings?.accountName ?? "",
-      bankName: paySettings?.bankName ?? "",
-      accountNumber: paySettings?.accountNumber ?? "",
-      swiftBic: paySettings?.swiftBic ?? "",
-      instructions: paySettings?.instructions ?? "",
-      contactEmail: paySettings?.contactEmail ?? "",
-      methodLabel: paySettings?.methods?.[0]?.label ?? "",
-      methodValue: paySettings?.methods?.[0]?.value ?? "",
-    });
-    setPayOpen(true);
-  };
-
-  const handleSavePay = async () => {
-    await savePay({
-      token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),
-      accountName: pay.accountName || undefined,
-      bankName: pay.bankName || undefined,
-      accountNumber: pay.accountNumber || undefined,
-      swiftBic: pay.swiftBic || undefined,
-      instructions: pay.instructions || undefined,
-      contactEmail: pay.contactEmail || undefined,
-      methods: pay.methodLabel && pay.methodValue
-        ? [{ label: pay.methodLabel, value: pay.methodValue }]
-        : undefined,
-    });
-    setPayOpen(false);
-  };
+  const clientById = useMemo(() => {
+    const map = new Map<string, { name: string; company?: string; email?: string }>();
+    for (const c of clients ?? []) {
+      map.set(c._id, { name: c.name, company: (c as any).company, email: (c as any).email });
+    }
+    return map;
+  }, [clients]);
 
   if (user?.role !== "admin") {
     return (
@@ -126,9 +119,13 @@ export default function AdminInvoicesPage() {
   };
 
   const filtered = invoiceList.filter((inv) => {
+    const cl = clientById.get(inv.clientId);
+    const q = search.toLowerCase();
     const matchesSearch =
-      inv.number.toLowerCase().includes(search.toLowerCase()) ||
-      (inv as any).clientId?.toLowerCase().includes(search.toLowerCase());
+      inv.number.toLowerCase().includes(q) ||
+      (cl?.name || "").toLowerCase().includes(q) ||
+      (cl?.company || "").toLowerCase().includes(q) ||
+      (inv as any).clientId?.toLowerCase().includes(q);
     const matchesFilter = filter === "all" || inv.status === filter;
     return matchesSearch && matchesFilter;
   });
@@ -137,10 +134,13 @@ export default function AdminInvoicesPage() {
   const tax = subtotal * (parseFloat(newTaxRate) || 0) / 100;
   const total = subtotal + tax;
 
-  const handleCreate = async () => {
+  const handleCreate = async (openEmailAfter = false) => {
     if (!newClient || !newDueDate) return;
-    await createInvoice({ token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""), 
-      number: `INV-2026-${String(Date.now()).slice(-3)}`,
+    const invNumber = `INV-2026-${String(Date.now()).slice(-3)}`;
+    const clientInfo = clientById.get(newClient);
+    const newId = await createInvoice({
+      token: sessionToken,
+      number: invNumber,
       clientId: newClient as Id<"users">,
       issueDate: new Date().toISOString().split("T")[0],
       dueDate: newDueDate,
@@ -162,10 +162,34 @@ export default function AdminInvoicesPage() {
     setDialogOpen(false);
     setNewClient("");
     setNewDueDate("");
-    setNewTaxRate("10");
+    setNewTaxRate("0");
     setNewCurrency("CNY");
     setNewNotes("");
     setLineItems([{ id: crypto.randomUUID(), description: "", quantity: 1, unitPrice: 0 }]);
+
+    if (openEmailAfter && newId) {
+      setSendTarget({
+        id: String(newId),
+        number: invNumber,
+        status: "draft",
+        email: clientInfo?.email || "",
+      });
+    }
+  };
+
+  const handleCopyPayLink = async (invoice: any) => {
+    try {
+      const shareTok =
+        invoice.shareToken ||
+        (await ensureShareToken({ token: sessionToken, id: invoice._id }));
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "https://space.oookea.com";
+      await navigator.clipboard.writeText(`${origin}/i/${shareTok}`);
+      setCopiedId(invoice._id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch (err) {
+      console.error("Failed to copy payment link:", err);
+    }
   };
 
   const moneyBase = (money as { baseCurrency?: string } | undefined)?.baseCurrency || "CNY";
@@ -184,14 +208,14 @@ export default function AdminInvoicesPage() {
             <div>
               <h1 className="text-2xl font-bold text-foreground">Invoice Management</h1>
               <p className="mt-1 text-muted-foreground">
-                Create, manage, and track all client invoices.
+                Create, email with PDF, and track all client invoices.
                 {money && !money.settingsConfigured && (
                   <span className="ml-2 text-[#F59E0B]">Payment instructions not configured yet.</span>
                 )}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" className="gap-2 border-border" onClick={openPayEditor}>
+              <Button variant="outline" className="gap-2 border-border" onClick={() => setPayOpen(true)}>
                 <Landmark className="h-4 w-4" />
                 Payment instructions
                 {paySettings && (
@@ -226,9 +250,7 @@ export default function AdminInvoicesPage() {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Totals converted to {moneyBase} at the protected FX rate (highest provider rate
-            {" + "}
-            3% margin).{" "}
+            Totals converted to {moneyBase} at the protected FX rate (highest provider rate + 3% margin).{" "}
             {money && money.unconverted > 0 && (
               <span className="text-[#F59E0B]">
                 {money.unconverted} invoice(s) had no rate and were added at face value.
@@ -249,7 +271,7 @@ export default function AdminInvoicesPage() {
             </Tabs>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input placeholder="Search invoices…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 w-64 pl-9 border-border" />
+              <Input placeholder="Search invoices or clients…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 w-64 pl-9 border-border" />
             </div>
           </div>
 
@@ -266,11 +288,11 @@ export default function AdminInvoicesPage() {
               <p className="mt-1 text-sm text-muted-foreground">Create your first invoice to get started.</p>
             </div>
           ) : (
-            <div className="rounded-xl border border-border bg-card">
+            <div className="rounded-xl border border-border bg-card overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="border-b border-border hover:bg-transparent">
-                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Invoice #</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Invoice</TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Issue Date</TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Due Date</TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Amount</TableHead>
@@ -279,27 +301,76 @@ export default function AdminInvoicesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filtered.map((invoice) => (
-                    <TableRow key={invoice._id} className="border-b border-border last:border-0 hover:bg-muted/50">
-                      <TableCell className="font-medium text-foreground">{invoice.number}</TableCell>
-                      <TableCell className="text-muted-foreground">{formatDate(invoice.issueDate)}</TableCell>
-                      <TableCell className="text-muted-foreground">{formatDate(invoice.dueDate)}</TableCell>
-                      <TableCell className="font-semibold text-foreground">{formatCurrency(invoice.total, invoice.currency ?? "USD")}</TableCell>
-                      <TableCell><InvoiceStatusBadge status={invoice.status} audience="admin" /></TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="sm" className="h-8 gap-1 text-primary hover:bg-primary/5" onClick={() => window.location.href = `/invoices/${invoice._id}`}>
-                            <Eye className="h-3.5 w-3.5" /> View
-                          </Button>
-                          {invoice.status !== "paid" && (
-                            <Button variant="ghost" size="sm" className="h-8 gap-1 text-[#22C55E] hover:bg-[#22C55E]/5" onClick={() => updateStatus({ token: localStorage.getItem("oookea_session") || "", id: invoice._id, status: "paid" })}>
-                              <CheckCircle2 className="h-3.5 w-3.5" /> Paid
-                            </Button>
+                  {filtered.map((invoice) => {
+                    const cl = clientById.get(invoice.clientId);
+                    const emailedAt = (invoice as any).emailedAt as number | undefined;
+                    return (
+                      <TableRow key={invoice._id} className="border-b border-border last:border-0 hover:bg-muted/50">
+                        <TableCell>
+                          <p className="font-medium text-foreground">{invoice.number}</p>
+                          {cl && (
+                            <p className="text-xs text-muted-foreground">
+                              {cl.company || cl.name}
+                            </p>
                           )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          {emailedAt && (
+                            <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <Mail className="h-3 w-3 text-primary" />
+                              Sent {new Date(emailedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">{formatDate(invoice.issueDate)}</TableCell>
+                        <TableCell className="text-muted-foreground">{formatDate(invoice.dueDate)}</TableCell>
+                        <TableCell className="font-semibold text-foreground">{formatCurrency(invoice.total, invoice.currency ?? "USD")}</TableCell>
+                        <TableCell><InvoiceStatusBadge status={invoice.status} audience="admin" /></TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button variant="ghost" size="sm" className="h-8 gap-1 text-primary hover:bg-primary/5" onClick={() => window.location.href = `/invoices/${invoice._id}`}>
+                              <Eye className="h-3.5 w-3.5" /> View
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 gap-1 text-muted-foreground hover:text-foreground"
+                              onClick={() => handleCopyPayLink(invoice)}
+                              title="Copy direct no-login payment link"
+                            >
+                              {copiedId === invoice._id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-[#22C55E]" /> Copied
+                                </>
+                              ) : (
+                                <>
+                                  <Link2 className="h-3.5 w-3.5" /> Link
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 gap-1 text-primary hover:bg-primary/5"
+                              onClick={() =>
+                                setSendTarget({
+                                  id: invoice._id,
+                                  number: invoice.number,
+                                  status: invoice.status,
+                                  email: cl?.email || "",
+                                })
+                              }
+                            >
+                              <Send className="h-3.5 w-3.5" /> Email
+                            </Button>
+                            {invoice.status !== "paid" && (
+                              <Button variant="ghost" size="sm" className="h-8 gap-1 text-[#22C55E] hover:bg-[#22C55E]/5" onClick={() => updateStatus({ token: sessionToken, id: invoice._id, status: "paid" })}>
+                                <CheckCircle2 className="h-3.5 w-3.5" /> Paid
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
@@ -374,64 +445,47 @@ export default function AdminInvoicesPage() {
                   <div className="flex justify-between border-t border-border pt-1.5 text-base font-semibold"><span className="text-foreground">Total</span><span className="text-primary">{formatCurrency(total, newCurrency)}</span></div>
                 </div>
               </div>
-              <DialogFooter>
+              <DialogFooter className="gap-2 sm:gap-2">
                 <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                <Button className="bg-primary hover:bg-primary/90" onClick={handleCreate} disabled={!newClient || !newDueDate || lineItems.every((li) => !li.description)}>Create Invoice</Button>
+                <Button
+                  variant="outline"
+                  className="border-primary/40 text-primary hover:bg-primary/5"
+                  onClick={() => handleCreate(false)}
+                  disabled={!newClient || !newDueDate || lineItems.every((li) => !li.description)}
+                >
+                  Save Draft
+                </Button>
+                <Button
+                  className="gap-1.5 bg-primary hover:bg-primary/90"
+                  onClick={() => handleCreate(true)}
+                  disabled={!newClient || !newDueDate || lineItems.every((li) => !li.description)}
+                >
+                  <Send className="h-4 w-4" />
+                  Create &amp; Preview Email
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
 
-          {/* Payment instructions editor (R3b) */}
-          <Dialog open={payOpen} onOpenChange={setPayOpen}>
-            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
-              <DialogHeader>
-                <DialogTitle>Payment instructions</DialogTitle>
-                <DialogDescription>
-                  Clients see this on sent &amp; overdue invoices — no payment processor, just clear instructions.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-3">
-                <div className="grid gap-1.5">
-                  <Label>Account name</Label>
-                  <Input value={pay.accountName} onChange={(e) => setPay({ ...pay, accountName: e.target.value })} placeholder="ETDESIGN Ltd" />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Bank name</Label>
-                  <Input value={pay.bankName} onChange={(e) => setPay({ ...pay, bankName: e.target.value })} placeholder="HSBC Hong Kong" />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Account number / IBAN</Label>
-                  <Input value={pay.accountNumber} onChange={(e) => setPay({ ...pay, accountNumber: e.target.value })} placeholder="XXX-XXXX-XXXX" />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>SWIFT / BIC</Label>
-                  <Input value={pay.swiftBic} onChange={(e) => setPay({ ...pay, swiftBic: e.target.value })} placeholder="HSBCHKHHHKH" />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="grid gap-1.5">
-                    <Label>Alternative method</Label>
-                    <Input value={pay.methodLabel} onChange={(e) => setPay({ ...pay, methodLabel: e.target.value })} placeholder="PayMe / Wise / USDT" />
-                  </div>
-                  <div className="grid gap-1.5">
-                    <Label>Its value (tag/link)</Label>
-                    <Input value={pay.methodValue} onChange={(e) => setPay({ ...pay, methodValue: e.target.value })} placeholder="+852 …" />
-                  </div>
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Extra instructions</Label>
-                  <textarea value={pay.instructions} onChange={(e) => setPay({ ...pay, instructions: e.target.value })} placeholder="Use the invoice number as payment reference…" rows={3} className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label>Confirmation contact</Label>
-                  <Input value={pay.contactEmail} onChange={(e) => setPay({ ...pay, contactEmail: e.target.value })} placeholder="hello@oookea.com" />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setPayOpen(false)}>Cancel</Button>
-                <Button className="bg-primary hover:bg-primary/90" onClick={handleSavePay}>Save instructions</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          {/* Structured Payment Settings Dialog */}
+          <PaymentSettingsDialog
+            open={payOpen}
+            onOpenChange={setPayOpen}
+            settings={paySettings}
+          />
+
+          {/* Preview & Send Invoice Email Dialog */}
+          <SendInvoiceDialog
+            open={Boolean(sendTarget)}
+            onOpenChange={(open) => {
+              if (!open) setSendTarget(null);
+            }}
+            invoiceId={sendTarget?.id ?? null}
+            invoiceNumber={sendTarget?.number}
+            invoiceStatus={sendTarget?.status}
+            defaultEmail={sendTarget?.email}
+            defaultCc={paySettings?.ccEmail || "E@oookea.com"}
+          />
         </div>
       </AppLayout>
     </ProtectedRoute>

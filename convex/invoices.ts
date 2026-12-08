@@ -50,6 +50,14 @@ export const getInvoice = q({
   },
 });
 
+function genShareToken(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export const createInvoice = m({
   args: {
     token: v.string(),
@@ -81,6 +89,7 @@ export const createInvoice = m({
       ...args,
       status: "draft",
       currency: args.currency || "USD",
+      shareToken: genShareToken(),
       createdAt: now,
       updatedAt: now,
     });
@@ -178,6 +187,144 @@ export const updateInvoiceStatus = m({
         createdAt: Date.now(),
       });
     }
+  },
+});
+
+/** Admin: ensure an invoice has an unguessable public share token and return it. */
+export const ensureInvoiceShareToken = m({
+  args: { token: v.string(), id: v.id("invoices") },
+  handler: async (ctx, { token, id }) => {
+    await requireAdmin(ctx, token);
+    const invoice = await ctx.db.get(id);
+    if (!invoice) throw new Error("Invoice not found");
+    if (invoice.shareToken) return invoice.shareToken;
+    const shareToken = genShareToken();
+    await ctx.db.patch(id, { shareToken, updatedAt: Date.now() });
+    return shareToken;
+  },
+});
+
+/** Admin: record that an invoice email was sent (optionally moving draft -> sent). */
+export const recordInvoiceEmailed = m({
+  args: {
+    token: v.string(),
+    id: v.id("invoices"),
+    to: v.string(),
+    markSent: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { token, id, to, markSent }) => {
+    await requireAdmin(ctx, token);
+    const invoice = await ctx.db.get(id);
+    if (!invoice) throw new Error("Invoice not found");
+    const now = Date.now();
+    const shareToken = invoice.shareToken || genShareToken();
+    const nextStatus =
+      markSent && invoice.status === "draft" ? "sent" : invoice.status;
+    await ctx.db.patch(id, {
+      shareToken,
+      status: nextStatus,
+      emailedAt: now,
+      emailedTo: to,
+      updatedAt: now,
+    });
+    return { shareToken, status: nextStatus, emailedAt: now };
+  },
+});
+
+/** Admin: fetch invoice + client + paymentSettings + fx for email composition & API validation. */
+export const getInvoiceForEmail = q({
+  args: { token: v.string(), id: v.id("invoices") },
+  handler: async (ctx, { token, id }) => {
+    await requireAdmin(ctx, token);
+    const invoice = await ctx.db.get(id);
+    if (!invoice) return null;
+    const client = await ctx.db.get(invoice.clientId);
+    const paymentSettings = (await ctx.db.query("paymentSettings").first()) ?? null;
+    const fxSnap = await ctx.db.query("fxRates").order("desc").first();
+    return {
+      invoice,
+      client: client
+        ? {
+            _id: client._id,
+            name: client.name,
+            email: client.email,
+            company: client.company,
+            contactName: client.contactName,
+            billingAddress: client.billingAddress,
+            phone: client.phone,
+            taxId: client.taxId,
+            website: client.website,
+          }
+        : null,
+      paymentSettings,
+      fx: fxSnap
+        ? {
+            pairs: fxSnap.pairs as Record<string, number>,
+            margin: fxSnap.margin,
+            providers: fxSnap.providers,
+            fetchedAt: fxSnap.fetchedAt,
+            stale: Date.now() - fxSnap.fetchedAt > 12 * 60 * 60 * 1000,
+          }
+        : null,
+    };
+  },
+});
+
+/**
+ * Public hosted invoice link (/i/[token]) — Stripe/Xero pattern.
+ * The unguessable 128-bit shareToken is the capability. Never exposes drafts
+ * or private client account fields.
+ */
+export const getPublicInvoice = q({
+  args: { shareToken: v.string() },
+  handler: async (ctx, { shareToken }) => {
+    if (!shareToken || shareToken.length < 16) return null;
+    const invoice = await ctx.db
+      .query("invoices")
+      .withIndex("by_share_token", (q) => q.eq("shareToken", shareToken))
+      .first();
+    if (!invoice || invoice.status === "draft") return null;
+    const client = await ctx.db.get(invoice.clientId);
+    const paymentSettings = (await ctx.db.query("paymentSettings").first()) ?? null;
+    const fxSnap = await ctx.db.query("fxRates").order("desc").first();
+    return {
+      invoice: {
+        _id: invoice._id,
+        number: invoice.number,
+        status: invoice.status,
+        issueDate: invoice.issueDate,
+        dueDate: invoice.dueDate,
+        items: invoice.items,
+        subtotal: invoice.subtotal,
+        taxRate: invoice.taxRate,
+        taxAmount: invoice.taxAmount,
+        total: invoice.total,
+        currency: invoice.currency,
+        notes: invoice.notes,
+      },
+      client: client
+        ? {
+            name: client.name,
+            email: client.email,
+            company: client.company,
+            contactName: client.contactName,
+            billingAddress: client.billingAddress,
+            phone: client.phone,
+            taxId: client.taxId,
+            website: client.website,
+          }
+        : null,
+      paymentSettings,
+      fx: fxSnap
+        ? {
+            pairs: fxSnap.pairs as Record<string, number>,
+            margin: fxSnap.margin,
+            providers: fxSnap.providers,
+            fetchedAt: fxSnap.fetchedAt,
+            stale: Date.now() - fxSnap.fetchedAt > 12 * 60 * 60 * 1000,
+          }
+        : null,
+    };
   },
 });
 

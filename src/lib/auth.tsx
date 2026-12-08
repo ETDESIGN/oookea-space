@@ -156,7 +156,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (!user) {
     if (typeof window !== "undefined") {
-      window.location.href = "/login";
+      const path = window.location.pathname + window.location.search;
+      const next = path && path !== "/" && !path.startsWith("/login") ? `?next=${encodeURIComponent(path)}` : "";
+      window.location.href = `/login${next}`;
     }
     return null;
   }

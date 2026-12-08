@@ -105,11 +105,15 @@ export default defineSchema({
     currency: v.string(),
     notes: v.optional(v.string()),
     pdfUrl: v.optional(v.string()),
+    shareToken: v.optional(v.string()),
+    emailedAt: v.optional(v.number()),
+    emailedTo: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_client", ["clientId"])
-    .index("by_status", ["status"]),
+    .index("by_status", ["status"])
+    .index("by_share_token", ["shareToken"]),
 
   // ─── Files ────────────────────────────────────────────────────
   files: defineTable({
@@ -656,11 +660,15 @@ export default defineSchema({
   // Single row. Shown to clients on sent/overdue invoices so they know
   // exactly how to pay. Bank details here are MEANT to be client-visible.
   paymentSettings: defineTable({
+    companyName: v.optional(v.string()),
+    companyTagline: v.optional(v.string()),
+    senderAddress: v.optional(v.string()),
+    senderAddressCn: v.optional(v.string()),
     accountName: v.optional(v.string()),   // legal name on the account
     bankName: v.optional(v.string()),
     accountNumber: v.optional(v.string()), // IBAN or account number
     swiftBic: v.optional(v.string()),
-    methods: v.optional(                   // alternative rails
+    methods: v.optional(                   // alternative rails (legacy)
       v.array(
         v.object({
           label: v.string(),               // "PayMe", "Wise", "Revolut", "Crypto (USDT)"
@@ -669,8 +677,40 @@ export default defineSchema({
         })
       )
     ),
+    channels: v.optional(                  // structured multi-currency payment rails
+      v.array(
+        v.object({
+          id: v.string(),
+          title: v.string(),
+          subtitle: v.optional(v.string()),
+          kind: v.union(
+            v.literal("sepa"),
+            v.literal("bank"),
+            v.literal("wise"),
+            v.literal("china_bank"),
+            v.literal("wechat")
+          ),
+          currencies: v.array(v.string()),
+          accountName: v.optional(v.string()),
+          bankName: v.optional(v.string()),
+          bankCode: v.optional(v.string()),
+          branchName: v.optional(v.string()),
+          branchCode: v.optional(v.string()),
+          branchAddress: v.optional(v.string()),
+          accountNumber: v.optional(v.string()),
+          swiftBic: v.optional(v.string()),
+          cnapsCode: v.optional(v.string()),
+          payUrl: v.optional(v.string()),
+          payHandle: v.optional(v.string()),
+          qrPayload: v.optional(v.string()),
+          note: v.optional(v.string()),
+          enabled: v.optional(v.boolean()),
+        })
+      )
+    ),
     instructions: v.optional(v.string()),  // free-text paragraph (reference policy, etc.)
     contactEmail: v.optional(v.string()),  // "paid? email us here"
+    ccEmail: v.optional(v.string()),       // CC on outgoing invoice emails
     defaultCurrency: v.optional(v.string()),
     updatedAt: v.number(),
   }),
