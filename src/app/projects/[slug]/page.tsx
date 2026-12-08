@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ProtectedRoute } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ApprovalList } from "@/components/projects/approval-list";
 import { ProjectTimeline } from "@/components/projects/timeline";
@@ -29,16 +30,17 @@ import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { useParams } from "next/navigation";
 
-const statusConfig: Record<string, { label: string; color: string }> = {
-  active: { label: "Active", color: "bg-[#22C55E]/10 text-[#22C55E]" },
-  completed: { label: "Completed", color: "bg-primary/10 text-primary" },
-  "on-hold": { label: "On Hold", color: "bg-[#F59E0B]/10 text-[#F59E0B]" },
-  draft: { label: "Draft", color: "bg-[#94A3B8]/10 text-muted-foreground" },
+const statusConfig: Record<string, { color: string }> = {
+  active: { color: "bg-[#22C55E]/10 text-[#22C55E]" },
+  completed: { color: "bg-primary/10 text-primary" },
+  "on-hold": { color: "bg-[#F59E0B]/10 text-[#F59E0B]" },
+  draft: { color: "bg-[#94A3B8]/10 text-muted-foreground" },
 };
 
 export default function ProjectDetailPage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
+  const { t, formatDate } = useT();
   const [newComment, setNewComment] = useState("");
 
   const project = useQuery(api.projects.getProject, { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  slug });
@@ -70,9 +72,9 @@ export default function ProjectDetailPage() {
       <ProtectedRoute>
         <AppLayout>
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <p className="text-lg font-medium text-foreground">Project not found</p>
+            <p className="text-lg font-medium text-foreground">{t("projects.notFound")}</p>
             <Link href="/projects" className="mt-2 text-sm text-primary hover:underline">
-              Back to Projects
+              {t("projects.backToProjects")}
             </Link>
           </div>
         </AppLayout>
@@ -81,6 +83,13 @@ export default function ProjectDetailPage() {
   }
 
   const config = statusConfig[project.status] ?? statusConfig.draft;
+  const statusLabels: Record<string, string> = {
+    active: t("shell.common.active"),
+    completed: t("shell.common.completed"),
+    "on-hold": t("projects.onHold"),
+    draft: t("shell.common.draft"),
+  };
+  const statusLabel = statusLabels[project.status] ?? statusLabels.draft;
   const completedCount = deliverables?.filter((d) => d.completed).length ?? 0;
   const totalCount = deliverables?.length ?? 0;
 
@@ -92,7 +101,7 @@ export default function ProjectDetailPage() {
           <div className="flex items-center gap-2 text-sm">
             <Link href="/projects" className="flex items-center gap-1 text-primary hover:text-primary">
               <ArrowLeft className="h-4 w-4" />
-              Projects
+              {t("projects.title")}
             </Link>
             <span className="text-muted-foreground">/</span>
             <span className="text-muted-foreground">{project.title}</span>
@@ -103,7 +112,7 @@ export default function ProjectDetailPage() {
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjA1Ij48cGF0aCBkPSJNMzYgMzRoLTJ2LTRoMnYtMmgtNHY2aDR2LTR6bS0xMiAwSDIydi00aDJ2LTJoLTR2Nmgydi00eiIvPjwvZz48L2c+PC9zdmc+')] opacity-40" />
             <div className="relative">
               <div className="flex items-center gap-3 mb-4">
-                <Badge className={`${config.color} border-0 text-sm`}>{config.label}</Badge>
+                <Badge className={`${config.color} border-0 text-sm`}>{statusLabel}</Badge>
                 <Badge variant="outline" className="border-white/30 text-white">{project.category}</Badge>
               </div>
               <h1 className="text-3xl font-bold">{project.title}</h1>
@@ -136,7 +145,7 @@ export default function ProjectDetailPage() {
               {project.brief && (
                 <Card className="border-border">
                   <CardContent className="p-6">
-                    <h3 className="mb-3 text-base font-semibold text-foreground">Project Brief</h3>
+                    <h3 className="mb-3 text-base font-semibold text-foreground">{t("projects.brief")}</h3>
                     <p className="text-sm leading-relaxed text-muted-foreground">{project.brief}</p>
                   </CardContent>
                 </Card>
@@ -146,15 +155,15 @@ export default function ProjectDetailPage() {
               <Card className="border-border">
                 <CardContent className="p-6">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-base font-semibold text-foreground">Deliverables</h3>
-                    <span className="text-sm text-muted-foreground">{completedCount}/{totalCount} approved</span>
+                    <h3 className="text-base font-semibold text-foreground">{t("projects.deliverables")}</h3>
+                    <span className="text-sm text-muted-foreground">{t("projects.approvedCount", { done: completedCount, total: totalCount })}</span>
                   </div>
                   {deliverables === undefined ? (
                     <div className="flex items-center justify-center py-8">
                       <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
                     </div>
                   ) : deliverables.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">No deliverables yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-4">{t("projects.noDeliverables")}</p>
                   ) : (
                     <ApprovalList
                       deliverables={deliverables.map((d: any) => ({
@@ -175,13 +184,13 @@ export default function ProjectDetailPage() {
               {/* Activity Thread */}
               <Card className="border-border">
                 <CardContent className="p-6">
-                  <h3 className="mb-4 text-base font-semibold text-foreground">Activity</h3>
+                  <h3 className="mb-4 text-base font-semibold text-foreground">{t("projects.activity")}</h3>
                   {activity === undefined ? (
                     <div className="flex items-center justify-center py-8">
                       <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
                     </div>
                   ) : activity.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">No activity yet.</p>
+                    <p className="text-sm text-muted-foreground text-center py-4">{t("projects.noActivity")}</p>
                   ) : (
                     <div className="space-y-4">
                       {activity.map((item) => (
@@ -196,7 +205,7 @@ export default function ProjectDetailPage() {
                               {item.message}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                              {formatDate(item.createdAt)}
                             </p>
                           </div>
                         </div>
@@ -207,7 +216,7 @@ export default function ProjectDetailPage() {
                   <Separator className="my-4 bg-border" />
                   <div className="flex gap-3">
                     <Input
-                      placeholder="Post an update…"
+                      placeholder={t("projects.postUpdatePlaceholder")}
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
                       className="border-border"
@@ -226,7 +235,7 @@ export default function ProjectDetailPage() {
               <Card className="border-border">
                 <CardContent className="p-6 space-y-5">
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Progress</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">{t("projects.progress")}</p>
                     <div className="flex items-end gap-2">
                       <span className="text-3xl font-bold text-foreground">{project.progress}%</span>
                     </div>
@@ -238,24 +247,24 @@ export default function ProjectDetailPage() {
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 text-sm">
                       <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">Started</span>
+                      <span className="text-muted-foreground">{t("projects.started")}</span>
                       <span className="ml-auto font-medium text-foreground">
-                        {new Date(project.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        {formatDate(project.startDate)}
                       </span>
                     </div>
                     {project.deadline && (
                       <div className="flex items-center gap-2 text-sm">
                         <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">Deadline</span>
+                        <span className="text-muted-foreground">{t("projects.deadline")}</span>
                         <span className="ml-auto font-medium text-foreground">
-                          {new Date(project.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          {formatDate(project.deadline)}
                         </span>
                       </div>
                     )}
                     {project.websiteUrl && (
                       <div className="flex items-center gap-2 text-sm">
                         <Globe className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">Live site</span>
+                        <span className="text-muted-foreground">{t("projects.liveSite")}</span>
                         <a href={project.websiteUrl} target="_blank" rel="noopener noreferrer" className="ml-auto font-medium text-primary">
                           {project.websiteUrl.replace(/^https?:\/\//, "")}
                         </a>
@@ -271,7 +280,7 @@ export default function ProjectDetailPage() {
                           <a href={project.websiteUrl} target="_blank" rel="noopener noreferrer">
                             <Button className="w-full bg-primary hover:bg-primary/90">
                               <ExternalLink className="mr-2 h-4 w-4" />
-                              Visit Website
+                              {t("projects.visitWebsite")}
                             </Button>
                           </a>
                         )}
@@ -279,7 +288,7 @@ export default function ProjectDetailPage() {
                           <a href={project.thumbnail} target="_blank" rel="noopener noreferrer">
                             <Button variant="outline" className="w-full border-border">
                               <Download className="mr-2 h-4 w-4" />
-                              Download Files
+                              {t("projects.downloadFiles")}
                             </Button>
                           </a>
                         )}
@@ -293,7 +302,7 @@ export default function ProjectDetailPage() {
               {project.tags && project.tags.length > 0 && (
                 <Card className="border-border">
                   <CardContent className="p-6">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">Tags</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">{t("projects.tags")}</p>
                     <div className="flex flex-wrap gap-2">
                       {project.tags.map((tag) => (
                         <Badge key={tag} variant="outline" className="border-border text-muted-foreground">

@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { ActivityItem } from "@/types";
+import { useT, type TKey, type TVars } from "@/lib/i18n";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
@@ -31,18 +32,22 @@ const activityColors: Record<string, string> = {
   invoice: "bg-[#EC4899]/10 text-[#EC4899]",
 };
 
-function formatTimeAgo(timestamp: number): string {
+function formatTimeAgo(
+  timestamp: number,
+  t: (key: TKey, vars?: TVars) => string
+): string {
   const diff = Date.now() - timestamp;
   const mins = Math.floor(diff / 60000);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return t("dashboard.timeAgoMinutes", { n: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t("dashboard.timeAgoHours", { n: hours });
   const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  return t("dashboard.timeAgoDays", { n: days });
 }
 
 export function ActivityFeed() {
     const { user } = useAuth();
+  const { t } = useT();
   const clientId = user?.role === "admin" ? undefined : (user?.id as Id<"users">);
   const sessionToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
   const activityArgs = clientId
@@ -54,7 +59,7 @@ export function ActivityFeed() {
     return (
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <h3 className="mb-4 text-base font-semibold text-foreground">
-          Recent Activity
+          {t("dashboard.activityTitle")}
         </h3>
         <div className="flex items-center justify-center py-8">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
@@ -67,9 +72,9 @@ export function ActivityFeed() {
     return (
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
         <h3 className="mb-4 text-base font-semibold text-foreground">
-          Recent Activity
+          {t("dashboard.activityTitle")}
         </h3>
-        <p className="text-sm text-muted-foreground text-center py-8">No recent activity.</p>
+        <p className="text-sm text-muted-foreground text-center py-8">{t("dashboard.activityEmpty")}</p>
       </div>
     );
   }
@@ -77,7 +82,7 @@ export function ActivityFeed() {
   return (
     <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
       <h3 className="mb-4 text-base font-semibold text-foreground">
-        Recent Activity
+        {t("dashboard.activityTitle")}
       </h3>
       <div className="space-y-4">
         {activity.map((item) => {
@@ -94,7 +99,7 @@ export function ActivityFeed() {
                   {item.message}
                 </p>
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>{formatTimeAgo(item.createdAt)}</span>
+                  <span>{formatTimeAgo(item.createdAt, t)}</span>
                 </div>
               </div>
             </div>

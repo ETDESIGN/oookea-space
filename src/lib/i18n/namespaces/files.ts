@@ -1,12 +1,83 @@
 import type { Locale } from "../config";
 
-const en = {} as const;
+const en = {
+  "title": "File Vault",
+  "subtitle": "Manage and download all your project files and assets.",
+  "allFiles": "All Files",
+  "images": "Images",
+  "documents": "Documents",
+  "videos": "Videos",
+  "other": "Other",
+  "storage": "Storage",
+  "storageUsed": "{used} of {total} used",
+  "uploadingFiles": "Uploading {count} file{s}…",
+  "uploadFailed": "Upload failed",
+  "uploadFailedWithError": "Upload failed: {error}",
+  "searchPlaceholder": "Search files…",
+  "noFiles": "No files found",
+  "noFilesHint": "Try adjusting your search or filters.",
+  "unknownUploader": "Unknown",
+} as const;
 
 type EnDict = Record<keyof typeof en, string>;
 
 export const files: Record<Locale, EnDict> = {
   en,
-  fr: en,
-  "zh-CN": en,
-  "zh-TW": en,
+
+  fr: {
+    "title": "Coffre-fichiers",
+    "subtitle": "Gérez et téléchargez tous les fichiers et ressources de vos projets.",
+    "allFiles": "Tous les fichiers",
+    "images": "Images",
+    "documents": "Documents",
+    "videos": "Vidéos",
+    "other": "Autres",
+    "storage": "Stockage",
+    "storageUsed": "{used} sur {total} utilisés",
+    "uploadingFiles": "Téléversement de {count} fichier{s}…",
+    "uploadFailed": "Échec du téléversement",
+    "uploadFailedWithError": "Échec du téléversement : {error}",
+    "searchPlaceholder": "Rechercher des fichiers…",
+    "noFiles": "Aucun fichier trouvé",
+    "noFilesHint": "Essayez d'ajuster votre recherche ou vos filtres.",
+    "unknownUploader": "Inconnu",
+  },
+
+  "zh-CN": {
+    "title": "文件库",
+    "subtitle": "管理并下载您的所有项目文件和素材。",
+    "allFiles": "全部文件",
+    "images": "图片",
+    "documents": "文档",
+    "videos": "视频",
+    "other": "其他",
+    "storage": "存储空间",
+    "storageUsed": "已使用 {used} / {total}",
+    "uploadingFiles": "正在上传 {count} 个文件…",
+    "uploadFailed": "上传失败",
+    "uploadFailedWithError": "上传失败：{error}",
+    "searchPlaceholder": "搜索文件…",
+    "noFiles": "没有找到文件",
+    "noFilesHint": "请尝试调整搜索或筛选条件。",
+    "unknownUploader": "未知",
+  },
+
+  "zh-TW": {
+    "title": "檔案庫",
+    "subtitle": "管理並下載您的所有專案檔案和素材。",
+    "allFiles": "全部檔案",
+    "images": "圖片",
+    "documents": "文件",
+    "videos": "影片",
+    "other": "其他",
+    "storage": "儲存空間",
+    "storageUsed": "已使用 {used} / {total}",
+    "uploadingFiles": "正在上傳 {count} 個檔案…",
+    "uploadFailed": "上傳失敗",
+    "uploadFailedWithError": "上傳失敗：{error}",
+    "searchPlaceholder": "搜尋檔案…",
+    "noFiles": "沒有找到檔案",
+    "noFilesHint": "請嘗試調整搜尋或篩選條件。",
+    "unknownUploader": "未知",
+  },
 };

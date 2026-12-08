@@ -1,6 +1,7 @@
 "use client";
 
 import { ProtectedRoute, useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
@@ -14,6 +15,7 @@ import { Id } from "../../../convex/_generated/dataModel";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useT();
   const isAdmin = user?.role === "admin";
   const clientId = isAdmin ? undefined : (user?.id as Id<"users"> | undefined);
 
@@ -35,7 +37,12 @@ export default function DashboardPage() {
   const outstandingTotal = pendingInvoices.reduce((sum, inv) => sum + inv.total, 0);
   const firstName = user?.name?.split(" ")[0] || "there";
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting =
+    hour < 12
+      ? t("dashboard.greetingMorning", { name: firstName })
+      : hour < 18
+        ? t("dashboard.greetingAfternoon", { name: firstName })
+        : t("dashboard.greetingEvening", { name: firstName });
 
   if (projects === undefined || invoices === undefined) {
     return (
@@ -56,29 +63,31 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-foreground">
-              {greeting}, {firstName} 👋
+              {greeting}
             </h1>
             <p className="mt-1 text-muted-foreground">
-              Here&apos;s what&apos;s happening with your projects today.
+              {t("dashboard.subtitle")}
             </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              title="Active Projects"
+              title={t("dashboard.statActiveProjects")}
               value={activeProjects}
               icon={FolderKanban}
               color="bg-primary/10 text-primary"
             />
             <StatCard
-              title="Pending Invoices"
+              title={t("dashboard.statPendingInvoices")}
               value={pendingInvoices.length}
               icon={FileText}
               color="bg-[#F59E0B]/10 text-[#F59E0B]"
-              description={`$${outstandingTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })} outstanding`}
+              description={t("dashboard.statOutstanding", {
+                amount: `$${outstandingTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}`,
+              })}
             />
             <StatCard
-              title="Completed Projects"
+              title={t("dashboard.statCompletedProjects")}
               value={projects?.filter((p) => p.status === "completed").length ?? 0}
               icon={CheckCircle2}
               color="bg-[#22C55E]/10 text-[#22C55E]"

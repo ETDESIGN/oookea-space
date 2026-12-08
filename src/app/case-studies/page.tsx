@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/studio/illustrations";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { OookeaMark } from "@/components/brand/oookea-mark";
+import { useT } from "@/lib/i18n";
 
 /**
  * Case Studies — editorial archive of completed work.
@@ -27,6 +28,7 @@ type CaseStudy = {
 };
 
 export default function CaseStudiesPage() {
+  const { t } = useT();
   const sessionToken =
     typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
   const studies = useQuery(
@@ -42,10 +44,10 @@ export default function CaseStudiesPage() {
         <div className="space-y-10">
           <header>
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
-              Case Studies
+              {t("casestudies.title")}
             </h1>
             <p className="mt-1.5 max-w-2xl text-muted-foreground">
-              Completed work, documented — the brief, the decisions, and what shipped.
+              {t("casestudies.subtitle")}
             </p>
           </header>
 
@@ -57,8 +59,8 @@ export default function CaseStudiesPage() {
           ) : list.length === 0 ? (
             <EmptyState
               variant="projects"
-              title="No case studies yet"
-              body="When a project is completed, the studio can publish it here — a documented story of the work."
+              title={t("casestudies.emptyTitle")}
+              body={t("casestudies.emptyBody")}
             />
           ) : (
             <div className="grid gap-6 md:grid-cols-2">

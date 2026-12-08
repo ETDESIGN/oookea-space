@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n";
 import { api } from "../../../convex/_generated/api";
 import {
   CheckCircle2,
@@ -52,6 +53,7 @@ const KIND_TINT = {
 
 export function ActionQueue() {
   const router = useRouter();
+  const { t } = useT();
   const sessionToken =
     typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
 
@@ -76,7 +78,7 @@ export function ActionQueue() {
     <div className="rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div className="flex items-center gap-2.5">
-          <h3 className="text-base font-semibold text-foreground">Needs your attention</h3>
+          <h3 className="text-base font-semibold text-foreground">{t("dashboard.actionQueueTitle")}</h3>
           {data.total > 0 && (
             <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
               {data.total}
@@ -90,9 +92,9 @@ export function ActionQueue() {
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#22C55E]/10">
             <Inbox className="h-5 w-5 text-[#16A34A]" />
           </span>
-          <p className="text-sm font-medium text-foreground">You&apos;re all caught up</p>
+          <p className="text-sm font-medium text-foreground">{t("dashboard.actionQueueEmptyTitle")}</p>
           <p className="text-xs text-muted-foreground">
-            Nothing needs your decision right now — we&apos;ll ping you when it does.
+            {t("dashboard.actionQueueEmptyBody")}
           </p>
         </div>
       ) : (

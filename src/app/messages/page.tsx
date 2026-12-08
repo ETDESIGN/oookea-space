@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT, LOCALE_META, type I18nContextValue } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,11 @@ import { Id } from "../../../convex/_generated/dataModel";
 
 // ─── Helpers ────────────────────────────────────────────────────
 
-function formatRelativeTime(timestamp: number): string {
+function formatRelativeTime(
+  timestamp: number,
+  t: I18nContextValue["t"],
+  formatDate: I18nContextValue["formatDate"]
+): string {
   const date = new Date(timestamp);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -37,18 +42,17 @@ function formatRelativeTime(timestamp: number): string {
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (diffMins < 60) return t("messages.mAgo", { n: diffMins });
+  if (diffHours < 24) return t("messages.hAgo", { n: diffHours });
+  if (diffDays < 7) return t("messages.dAgo", { n: diffDays });
+  return formatDate(date);
 }
 
-function formatMessageTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString("en-US", {
+function formatMessageTime(timestamp: number, intl: string): string {
+  return new Intl.DateTimeFormat(intl, {
     hour: "numeric",
     minute: "2-digit",
-    hour12: true,
-  });
+  }).format(new Date(timestamp));
 }
 
 function getInitials(name: string): string {
@@ -64,6 +68,7 @@ function getInitials(name: string): string {
 
 export default function MessagesPage() {
   const { user } = useAuth();
+  const { t, locale, formatDate } = useT();
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [replyText, setReplyText] = useState("");
@@ -93,11 +98,11 @@ export default function MessagesPage() {
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
 
-  const selectedThread = threads?.find((t) => t._id === selectedThreadId);
+  const selectedThread = threads?.find((th) => th._id === selectedThreadId);
 
   const filteredThreads = threads?.filter(
-    (t) =>
-      t.subject.toLowerCase().includes(search.toLowerCase())
+    (th) =>
+      th.subject.toLowerCase().includes(search.toLowerCase())
   ) ?? [];
 
   useEffect(() => {
@@ -166,9 +171,9 @@ export default function MessagesPage() {
           {/* Header */}
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Messages</h1>
+              <h1 className="text-2xl font-bold text-foreground">{t("messages.title")}</h1>
               <p className="mt-1 text-muted-foreground">
-                Communicate with your team on project updates and deliverables.
+                {t("messages.subtitle")}
               </p>
             </div>
             <Button
@@ -176,7 +181,7 @@ export default function MessagesPage() {
               className="shrink-0 bg-primary text-white hover:bg-primary/90"
             >
               <Send className="mr-2 h-4 w-4" />
-              New message
+              {t("messages.newMessage")}
             </Button>
           </div>
 
@@ -184,13 +189,13 @@ export default function MessagesPage() {
           {showNewThread && (
             <div className="rounded-xl border border-border bg-card p-5 space-y-3">
               <Input
-                placeholder="Subject"
+                placeholder={t("messages.subjectPlaceholder")}
                 value={newSubject}
                 onChange={(e) => setNewSubject(e.target.value)}
                 className="bg-background"
               />
               <Textarea
-                placeholder="Write your message…"
+                placeholder={t("messages.writeMessage")}
                 value={newBody}
                 onChange={(e) => setNewBody(e.target.value)}
                 rows={3}
@@ -198,7 +203,7 @@ export default function MessagesPage() {
               />
               <div className="flex justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={() => setShowNewThread(false)}>
-                  Cancel
+                  {t("shell.common.cancel")}
                 </Button>
                 <Button
                   size="sm"
@@ -207,7 +212,7 @@ export default function MessagesPage() {
                   className="bg-primary text-white hover:bg-primary/90"
                 >
                   {creating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                  Send
+                  {t("shell.common.send")}
                 </Button>
               </div>
             </div>
@@ -226,7 +231,7 @@ export default function MessagesPage() {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    placeholder="Search messages…"
+                    placeholder={t("messages.searchPlaceholder")}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="h-9 w-full pl-9 border-border bg-background"
@@ -239,8 +244,8 @@ export default function MessagesPage() {
                 {filteredThreads.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
                     <Mail className="mb-3 h-8 w-8 text-muted-foreground" />
-                    <p className="text-sm font-medium text-foreground">No messages found</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Try adjusting your search.</p>
+                    <p className="text-sm font-medium text-foreground">{t("messages.noMessages")}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{t("messages.noMessagesHint")}</p>
                   </div>
                 ) : (
                   filteredThreads.map((thread, i) => (
@@ -264,10 +269,10 @@ export default function MessagesPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <p className="truncate text-sm font-medium text-foreground">
-                            {thread.clientId === user?.id ? "Support" : thread.subject.split("—")[0].trim()}
+                            {thread.clientId === user?.id ? t("messages.support") : thread.subject.split("—")[0].trim()}
                           </p>
                           <span className="shrink-0 text-[11px] text-muted-foreground">
-                            {formatRelativeTime(thread.lastMessageAt)}
+                            {formatRelativeTime(thread.lastMessageAt, t, formatDate)}
                           </span>
                         </div>
                         <p className="mt-0.5 truncate text-xs font-medium text-[#334155]">
@@ -327,9 +332,9 @@ export default function MessagesPage() {
                             }),
                           });
                           const data = await res.json();
-                          setAiSummary(data.summary || data.error || "No summary available.");
+                          setAiSummary(data.summary || data.error || t("messages.noSummary"));
                         } catch {
-                          setAiSummary("Could not generate a summary right now.");
+                          setAiSummary(t("messages.summaryError"));
                         } finally {
                           setAiLoading(false);
                         }
@@ -340,7 +345,7 @@ export default function MessagesPage() {
                       ) : (
                         <Sparkles className="h-3.5 w-3.5" />
                       )}
-                      Catch me up
+                      {t("messages.catchMeUp")}
                     </Button>
                     <Button variant="ghost" size="icon-sm">
                       <MoreVertical className="h-4 w-4 text-muted-foreground" />
@@ -353,7 +358,7 @@ export default function MessagesPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
                           <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-                            <Sparkles className="h-3.5 w-3.5" /> AI Summary
+                            <Sparkles className="h-3.5 w-3.5" /> {t("messages.aiSummary")}
                           </p>
                           <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
                             {aiSummary}
@@ -393,15 +398,17 @@ export default function MessagesPage() {
                                 >
                                   {!isMe && (
                                     <span className="text-xs font-medium text-foreground">
-                                      {msg.senderRole === "admin" ? "Admin" : "Client"}
+                                      {msg.senderRole === "admin"
+                                        ? t("messages.senderAdmin")
+                                        : t("messages.senderClient")}
                                     </span>
                                   )}
                                   <span className="text-[11px] text-muted-foreground">
-                                    {formatMessageTime(msg.createdAt)}
+                                    {formatMessageTime(msg.createdAt, LOCALE_META[locale].intl)}
                                   </span>
                                   {isMe && (
                                     <span className="text-xs font-medium text-primary">
-                                      You
+                                      {t("messages.you")}
                                     </span>
                                   )}
                                 </div>
@@ -430,7 +437,7 @@ export default function MessagesPage() {
                     <div className="flex items-end gap-3">
                       <div className="flex-1">
                         <Textarea
-                          placeholder="Type your reply…"
+                          placeholder={t("messages.replyPlaceholder")}
                           value={replyText}
                           onChange={(e) => setReplyText(e.target.value)}
                           onKeyDown={(e) => {
@@ -449,7 +456,7 @@ export default function MessagesPage() {
                         className="h-[44px] bg-primary px-4 text-white hover:bg-primary/90 disabled:opacity-50"
                       >
                         <Send className="mr-1.5 h-4 w-4" />
-                        Send
+                        {t("shell.common.send")}
                       </Button>
                     </div>
                   </div>
@@ -461,10 +468,10 @@ export default function MessagesPage() {
                     <MailOpen className="h-8 w-8 text-muted-foreground" />
                   </div>
                   <p className="text-lg font-medium text-foreground">
-                    Select a conversation
+                    {t("messages.selectConversation")}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Choose a thread from the left to view messages.
+                    {t("messages.selectConversationHint")}
                   </p>
                 </div>
               )}

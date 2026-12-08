@@ -7,6 +7,7 @@ import { api } from "../../../../convex/_generated/api";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { InvoicePDFDocument } from "@/components/invoices/invoice-pdf";
 import { InvoicePaymentPanel } from "@/components/invoices/payment-panel";
+import { useT } from "@/lib/i18n";
 import {
   CurrencySwitch,
   FxNote,
@@ -61,6 +62,7 @@ function formatDate(dateStr: string): string {
     day: "numeric",
   });
 }
+void formatDate;
 
 export default function PublicInvoicePage({
   params,
@@ -68,6 +70,7 @@ export default function PublicInvoicePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = use(params);
+  const { t, formatDate } = useT();
   const [generatingPDF, setGeneratingPDF] = useState(false);
 
   const data = useQuery(api.invoices.getPublicInvoice, { shareToken: token });
@@ -155,15 +158,15 @@ export default function PublicInvoicePage({
         <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
           <Lock className="h-6 w-6 text-muted-foreground" />
         </div>
-        <h1 className="text-xl font-bold text-foreground">Invoice link unavailable</h1>
+        <h1 className="text-xl font-bold text-foreground">{t("pub.invoiceUnavailableTitle")}</h1>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          This hosted invoice link is invalid or the invoice is still in draft. Sign in to your Oookea Space to view your billing history.
+          {t("pub.invoiceUnavailableBody")}
         </p>
         <a
           href="/login?next=/invoices"
           className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90"
         >
-          Sign in to Oookea Space
+          {t("pub.signInToSpace")}
           <ExternalLink className="h-4 w-4" />
         </a>
       </div>
@@ -190,7 +193,7 @@ export default function PublicInvoicePage({
             href={portalHref}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-100 transition-colors hover:bg-slate-800"
           >
-            <span>Open my Oookea Space</span>
+            <span>{t("pub.openMySpace")}</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -200,7 +203,7 @@ export default function PublicInvoicePage({
         {/* Action Bar */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>Hosted Invoice</span>
+            <span>{t("pub.hostedInvoice")}</span>
             <span>&middot;</span>
             <span className="font-mono font-medium text-foreground">{invoice.number}</span>
           </div>
@@ -213,7 +216,7 @@ export default function PublicInvoicePage({
               onClick={() => window.print()}
             >
               <Printer className="h-4 w-4" />
-              Print
+              {t("pub.print")}
             </Button>
             <Button
               size="sm"
@@ -226,7 +229,7 @@ export default function PublicInvoicePage({
               ) : (
                 <Download className="h-4 w-4" />
               )}
-              {generatingPDF ? "Generating…" : "Download PDF"}
+              {generatingPDF ? t("pub.generating") : t("pub.downloadPdf")}
             </Button>
           </div>
         </div>
@@ -236,7 +239,7 @@ export default function PublicInvoicePage({
           <div className="flex items-center gap-3 rounded-xl border border-[#22C55E]/30 bg-[#22C55E]/10 px-4 py-3 text-sm text-foreground">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-[#22C55E]" />
             <span>
-              <strong>Payment received.</strong> Thank you! This invoice is marked paid.
+              <strong>{t("pub.paidBannerTitle")}</strong> {t("pub.paidBannerBody")}
             </span>
           </div>
         )}
@@ -264,21 +267,21 @@ export default function PublicInvoicePage({
                   </div>
                 </div>
                 <div className="text-left sm:text-right">
-                  <h1 className="text-2xl font-bold text-foreground">Invoice</h1>
+                  <h1 className="text-2xl font-bold text-foreground">{t("pub.invoice")}</h1>
                   <div className="mt-2 space-y-1">
                     <div className="flex items-center gap-2 text-sm sm:justify-end">
                       <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Invoice:</span>
+                      <span className="text-muted-foreground">{t("pub.invoiceNumberLabel")}</span>
                       <span className="font-semibold text-foreground">{invoice.number}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm sm:justify-end">
                       <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Issued:</span>
+                      <span className="text-muted-foreground">{t("pub.issued")}</span>
                       <span className="font-medium text-foreground">{formatDate(invoice.issueDate)}</span>
                     </div>
                     <div className="flex items-center gap-2 text-sm sm:justify-end">
                       <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-muted-foreground">Due:</span>
+                      <span className="text-muted-foreground">{t("pub.due")}</span>
                       <span className="font-medium text-foreground">{formatDate(invoice.dueDate)}</span>
                     </div>
                     <div className="pt-1">
@@ -293,15 +296,15 @@ export default function PublicInvoicePage({
               {/* Bill To */}
               <div className="rounded-lg border border-border bg-background">
                 <p className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Bill To
+                  {t("pub.billTo")}
                 </p>
                 <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] sm:gap-8">
                   {(() => {
                     const company = client?.company || client?.name || "Client";
                     const rows = [
-                      { label: "Email", value: client?.email },
-                      { label: "Phone", value: client?.phone },
-                      { label: "Web", value: client?.website },
+                      { label: t("shell.common.email"), value: client?.email },
+                      { label: t("shell.common.phone"), value: client?.phone },
+                      { label: t("pub.web"), value: client?.website },
                     ].filter((r) => Boolean(r.value));
                     return (
                       <>
@@ -393,16 +396,16 @@ export default function PublicInvoicePage({
               <div className="mt-6 flex justify-end">
                 <div className="w-full max-w-xs space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="text-muted-foreground">{t("shell.common.subtotal")}</span>
                     <span className="font-medium text-foreground">{fmt(invoice.subtotal)}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Tax ({invoice.taxRate}%)</span>
+                    <span className="text-muted-foreground">{t("pub.tax", { rate: invoice.taxRate })}</span>
                     <span className="font-medium text-foreground">{fmt(invoice.taxAmount)}</span>
                   </div>
                   <Separator className="bg-border" />
                   <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-foreground">Grand Total</span>
+                    <span className="text-base font-bold text-foreground">{t("pub.grandTotal")}</span>
                     <span className="text-xl font-bold text-primary">
                       {converting ? "≈ " : ""}
                       {fmt(invoice.total)}
@@ -430,7 +433,7 @@ export default function PublicInvoicePage({
                   <Separator className="my-8 bg-border" />
                   <div>
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Notes
+                      {t("shell.common.notes")}
                     </p>
                     <p className="text-sm leading-relaxed text-muted-foreground">
                       {invoice.notes}
@@ -442,7 +445,7 @@ export default function PublicInvoicePage({
               {/* Footer */}
               <Separator className="my-8 bg-border" />
               <div className="text-center">
-                <p className="text-sm text-muted-foreground">Thank you for your business!</p>
+                <p className="text-sm text-muted-foreground">{t("pub.thankYou")}</p>
                 <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                   <Mail className="h-3 w-3" />
                   <span>{sender.invoiceEmail}</span>

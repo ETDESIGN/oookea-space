@@ -28,6 +28,7 @@ import {
   Layers,
   MessageSquareQuote,
 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 /**
  * Brand Kit — per-client brand source of truth.
@@ -93,6 +94,7 @@ function contrast(a: string, b: string): number {
 }
 
 function HexChip({ hex, name, usage }: Color) {
+  const { t } = useT();
   const [copied, setCopied] = useState(false);
   const copy = () => {
     navigator.clipboard.writeText(hex).catch(() => {});
@@ -105,7 +107,7 @@ function HexChip({ hex, name, usage }: Color) {
     <button
       onClick={copy}
       className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-all hover:-translate-y-0.5 hover:shadow-lg"
-      title={`Copy ${hex}`}
+      title={t("brandkit.copyHex", { hex })}
     >
       <span className="relative h-20 w-full" style={{ backgroundColor: hex }}>
         {copied && (
@@ -123,10 +125,10 @@ function HexChip({ hex, name, usage }: Color) {
       </span>
       <span className="flex flex-wrap gap-1 border-t border-border/60 px-2 py-1.5">
         <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-          on white {onWhite.toFixed(2)}:1
+          {t("brandkit.contrastOnWhite", { ratio: onWhite.toFixed(2) })}
         </span>
         <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-          on ink {onInk.toFixed(2)}:1
+          {t("brandkit.contrastOnInk", { ratio: onInk.toFixed(2) })}
         </span>
       </span>
       {usage && (
@@ -148,6 +150,7 @@ function SectionTitle({ icon: Icon, children }: { icon: React.ElementType; child
 
 export default function BrandKitPage() {
   const { user } = useAuth();
+  const { t } = useT();
   const { success } = useToast();
   const isAdmin = user?.role === "admin";
   const sessionToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
@@ -185,7 +188,7 @@ export default function BrandKitPage() {
       usageNotes: draft.usageNotes || undefined,
     });
     setEditing(false);
-    success("Brand kit saved");
+    success(t("brandkit.toastSaved"));
   };
 
   const downloadAll = () => {
@@ -214,7 +217,7 @@ export default function BrandKitPage() {
     a.download = "brand-kit.txt";
     a.click();
     URL.revokeObjectURL(a.href);
-    success("Brand reference downloaded");
+    success(t("brandkit.toastDownloaded"));
   };
 
   const logoCards: LogoVariant[] = kit?.logoVariants?.length
@@ -243,31 +246,30 @@ export default function BrandKitPage() {
           {/* Header */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">Brand Kit</h1>
+              <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">{t("brandkit.title")}</h1>
               <p className="mt-1.5 text-muted-foreground">
-                {kit?.tagline ||
-                  "The single source of truth for your brand — always current, always ours to keep consistent."}
+                {kit?.tagline || t("brandkit.taglineFallback")}
               </p>
             </div>
             <div className="flex gap-2">
               {kit && (
                 <Button variant="outline" className="gap-2" onClick={downloadAll}>
-                  <Download className="h-4 w-4" /> Reference sheet
+                  <Download className="h-4 w-4" /> {t("brandkit.referenceSheet")}
                 </Button>
               )}
               {isAdmin &&
                 (editing ? (
                   <>
                     <Button variant="ghost" onClick={() => setEditing(false)}>
-                      Cancel
+                      {t("shell.common.cancel")}
                     </Button>
                     <Button className="bg-primary text-white hover:bg-primary/90" onClick={save}>
-                      Save kit
+                      {t("brandkit.saveKit")}
                     </Button>
                   </>
                 ) : (
                   <Button variant="outline" className="gap-2" onClick={startEdit}>
-                    <Pencil className="h-4 w-4" /> {kit ? "Edit" : "Create kit"}
+                    <Pencil className="h-4 w-4" /> {kit ? t("shell.common.edit") : t("brandkit.createKit")}
                   </Button>
                 ))}
             </div>
@@ -282,15 +284,15 @@ export default function BrandKitPage() {
               ) : (
                 <EmptyState
                   variant="generic"
-                  title="No brand kit yet"
-                  body="Create the kit — logos, palette, type, tone — and it becomes the reference for every deliverable."
+                  title={t("brandkit.emptyAdminTitle")}
+                  body={t("brandkit.emptyAdminBody")}
                 />
               )
             ) : (
               <EmptyState
                 variant="generic"
-                title="Your brand kit is being prepared"
-                body="The studio is assembling your brand reference — logos, colors, and typography guidance. It will appear here soon."
+                title={t("brandkit.emptyClientTitle")}
+                body={t("brandkit.emptyClientBody")}
               />
             )
           ) : (
@@ -300,7 +302,7 @@ export default function BrandKitPage() {
               {/* Positioning */}
               {kit.positioning && (
                 <section className="space-y-3">
-                  <SectionTitle icon={MessageSquareQuote}>Positioning</SectionTitle>
+                  <SectionTitle icon={MessageSquareQuote}>{t("brandkit.positioning")}</SectionTitle>
                   <div className="rounded-2xl border border-border bg-card p-6">
                     <p className="text-[15px] leading-relaxed text-foreground">{kit.positioning}</p>
                   </div>
@@ -310,7 +312,7 @@ export default function BrandKitPage() {
               {/* Logo system */}
               {logoCards.length > 0 && (
                 <section className="space-y-3">
-                  <SectionTitle icon={ShieldCheck}>Logo system</SectionTitle>
+                  <SectionTitle icon={ShieldCheck}>{t("brandkit.logoSystem")}</SectionTitle>
                   <div className="grid gap-4 sm:grid-cols-3">
                     {logoCards.map((v) => (
                       <div key={v.label + v.url} className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -330,7 +332,8 @@ export default function BrandKitPage() {
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                           >
-                            Open file <ArrowUpRight className="h-3 w-3" />
+                            {t("brandkit.openFile")}{" "}
+                            <ArrowUpRight className="h-3 w-3" />
                           </a>
                         </div>
                       </div>
@@ -347,15 +350,14 @@ export default function BrandKitPage() {
               {/* Palette */}
               {kit.colors && kit.colors.length > 0 && (
                 <section className="space-y-3">
-                  <SectionTitle icon={Palette}>Palette — click to copy</SectionTitle>
+                  <SectionTitle icon={Palette}>{t("brandkit.palette")}</SectionTitle>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {kit.colors.map((c) => (
                       <HexChip key={c.name + c.hex} {...c} />
                     ))}
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    Ratios are WCAG 2.2 contrast against white and the brand ink ({INK}). Body text needs 4.5:1,
-                    large text 3:1.
+                    {t("brandkit.wcagNote", { ink: INK })}
                   </p>
                 </section>
               )}
@@ -363,7 +365,7 @@ export default function BrandKitPage() {
               {/* Typography */}
               {((kit.fonts && kit.fonts.length > 0) || (kit.typeScale && kit.typeScale.length > 0)) && (
                 <section className="space-y-3">
-                  <SectionTitle icon={Type}>Typography</SectionTitle>
+                  <SectionTitle icon={Type}>{t("brandkit.typography")}</SectionTitle>
                   {kit.fonts && kit.fonts.length > 0 && (
                     <div className="grid gap-4 sm:grid-cols-3">
                       {kit.fonts.map((f) => (
@@ -410,7 +412,7 @@ export default function BrandKitPage() {
               {/* Voice */}
               {(kit.voiceTraits?.length || kit.toneOfVoice || kit.dos?.length || kit.donts?.length) && (
                 <section className="space-y-3">
-                  <SectionTitle icon={Sparkles}>Voice &amp; tone</SectionTitle>
+                  <SectionTitle icon={Sparkles}>{t("brandkit.voiceTone")}</SectionTitle>
                   {kit.voiceTraits && kit.voiceTraits.length > 0 && (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       {kit.voiceTraits.map((v) => (
@@ -431,7 +433,7 @@ export default function BrandKitPage() {
                       {kit.dos && kit.dos.length > 0 && (
                         <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.04] p-5">
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                            Do
+                            {t("brandkit.do")}
                           </p>
                           <ul className="mt-2 space-y-1.5">
                             {kit.dos.map((d) => (
@@ -445,7 +447,7 @@ export default function BrandKitPage() {
                       {kit.donts && kit.donts.length > 0 && (
                         <div className="rounded-2xl border border-red-500/25 bg-red-500/[0.04] p-5">
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
-                            Don&apos;t
+                            {t("brandkit.dont")}
                           </p>
                           <ul className="mt-2 space-y-1.5">
                             {kit.donts.map((d) => (
@@ -464,7 +466,7 @@ export default function BrandKitPage() {
               {/* Applications */}
               {kit.applications && kit.applications.length > 0 && (
                 <section className="space-y-3">
-                  <SectionTitle icon={Layers}>Applications</SectionTitle>
+                  <SectionTitle icon={Layers}>{t("brandkit.applications")}</SectionTitle>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {kit.applications.map((a) => (
                       <div key={a.title} className="rounded-2xl border border-border bg-card p-5">
@@ -479,7 +481,7 @@ export default function BrandKitPage() {
               {/* Assets */}
               {kit.assets && kit.assets.length > 0 && (
                 <section className="space-y-3">
-                  <SectionTitle icon={Download}>Files</SectionTitle>
+                  <SectionTitle icon={Download}>{t("brandkit.files")}</SectionTitle>
                   <div className="overflow-hidden rounded-2xl border border-border bg-card">
                     {kit.assets.map((a, i) => (
                       <a
@@ -505,7 +507,7 @@ export default function BrandKitPage() {
               {/* Usage notes */}
               {kit.usageNotes && (
                 <section className="space-y-3">
-                  <SectionTitle icon={ShieldCheck}>Usage notes</SectionTitle>
+                  <SectionTitle icon={ShieldCheck}>{t("brandkit.usageNotes")}</SectionTitle>
                   <p className="whitespace-pre-wrap rounded-2xl border border-border bg-card p-5 text-sm leading-relaxed text-foreground">
                     {kit.usageNotes}
                   </p>
@@ -522,6 +524,7 @@ export default function BrandKitPage() {
 /* ── Admin inline editor (core fields) ─────────────────────────── */
 
 function KitEditor({ draft, setDraft }: { draft: Partial<Kit>; setDraft: (d: Partial<Kit>) => void }) {
+  const { t } = useT();
   const setColor = (i: number, patch: Partial<Color>) => {
     const colors = [...(draft.colors ?? [])];
     colors[i] = { ...colors[i], ...patch };
@@ -535,38 +538,38 @@ function KitEditor({ draft, setDraft }: { draft: Partial<Kit>; setDraft: (d: Par
 
   return (
     <div className="space-y-6 rounded-2xl border border-primary/25 bg-primary/[0.03] p-5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-primary">Editing brand kit</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-primary">{t("brandkit.editorTitle")}</p>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-foreground">Tagline</label>
+        <label className="text-xs font-medium text-foreground">{t("brandkit.tagline")}</label>
         <Input
           value={draft.tagline ?? ""}
           onChange={(e) => setDraft({ ...draft, tagline: e.target.value })}
-          placeholder="One line that captures the brand"
+          placeholder={t("brandkit.phTagline")}
         />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-foreground">Positioning</label>
+        <label className="text-xs font-medium text-foreground">{t("brandkit.positioning")}</label>
         <Textarea
           rows={3}
           value={draft.positioning ?? ""}
           onChange={(e) => setDraft({ ...draft, positioning: e.target.value })}
-          placeholder="What the company is, for whom, and why it wins."
+          placeholder={t("brandkit.phPositioning")}
         />
       </div>
 
       {/* Colors editor */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-foreground">Colors</label>
+          <label className="text-xs font-medium text-foreground">{t("brandkit.colors")}</label>
           <button
             className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
             onClick={() =>
-              setDraft({ ...draft, colors: [...(draft.colors ?? []), { name: "New color", hex: "#6366F1" }] })
+              setDraft({ ...draft, colors: [...(draft.colors ?? []), { name: t("brandkit.newColor"), hex: "#6366F1" }] })
             }
           >
-            <Plus className="h-3 w-3" /> Add color
+            <Plus className="h-3 w-3" /> {t("brandkit.addColor")}
           </button>
         </div>
         {(draft.colors ?? []).map((c, i) => (
@@ -577,7 +580,7 @@ function KitEditor({ draft, setDraft }: { draft: Partial<Kit>; setDraft: (d: Par
               onChange={(e) => setColor(i, { hex: e.target.value })}
               className="h-9 w-10 cursor-pointer rounded-md border border-border bg-transparent"
             />
-            <Input value={c.name} onChange={(e) => setColor(i, { name: e.target.value })} className="h-9" placeholder="Name" />
+            <Input value={c.name} onChange={(e) => setColor(i, { name: e.target.value })} className="h-9" placeholder={t("brandkit.phColorName")} />
             <Input
               value={c.usage ?? ""}
               onChange={(e) => setColor(i, { usage: e.target.value })}
@@ -597,19 +600,19 @@ function KitEditor({ draft, setDraft }: { draft: Partial<Kit>; setDraft: (d: Par
       {/* Fonts editor */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-foreground">Typography</label>
+          <label className="text-xs font-medium text-foreground">{t("brandkit.typography")}</label>
           <button
             className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            onClick={() => setDraft({ ...draft, fonts: [...(draft.fonts ?? []), { role: "Body", family: "Font name" }] })}
+            onClick={() => setDraft({ ...draft, fonts: [...(draft.fonts ?? []), { role: t("brandkit.defaultRole"), family: t("brandkit.defaultFamily") }] })}
           >
-            <Plus className="h-3 w-3" /> Add font
+            <Plus className="h-3 w-3" /> {t("brandkit.addFont")}
           </button>
         </div>
         {(draft.fonts ?? []).map((f, i) => (
           <div key={i} className="flex items-center gap-2">
-            <Input value={f.role} onChange={(e) => setFont(i, { role: e.target.value })} className="h-9 w-24" placeholder="Role" />
-            <Input value={f.family} onChange={(e) => setFont(i, { family: e.target.value })} className="h-9" placeholder="Family" />
-            <Input value={f.note ?? ""} onChange={(e) => setFont(i, { note: e.target.value })} className="h-9" placeholder="Note (optional)" />
+            <Input value={f.role} onChange={(e) => setFont(i, { role: e.target.value })} className="h-9 w-24" placeholder={t("brandkit.phRole")} />
+            <Input value={f.family} onChange={(e) => setFont(i, { family: e.target.value })} className="h-9" placeholder={t("brandkit.phFamily")} />
+            <Input value={f.note ?? ""} onChange={(e) => setFont(i, { note: e.target.value })} className="h-9" placeholder={t("brandkit.phNote")} />
             <button
               className="rounded-md p-2 text-muted-foreground hover:text-red-500"
               onClick={() => setDraft({ ...draft, fonts: draft.fonts!.filter((_, x) => x !== i) })}
@@ -621,32 +624,32 @@ function KitEditor({ draft, setDraft }: { draft: Partial<Kit>; setDraft: (d: Par
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-foreground">Tone of voice</label>
+        <label className="text-xs font-medium text-foreground">{t("brandkit.toneOfVoice")}</label>
         <Textarea
           rows={3}
           value={draft.toneOfVoice ?? ""}
           onChange={(e) => setDraft({ ...draft, toneOfVoice: e.target.value })}
-          placeholder="How the brand speaks — 3-4 lines max"
+          placeholder={t("brandkit.phTone")}
         />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-foreground">Usage rules / logo notes</label>
+        <label className="text-xs font-medium text-foreground">{t("brandkit.logoRules")}</label>
         <Textarea
           rows={2}
           value={draft.logoLockupNote ?? ""}
           onChange={(e) => setDraft({ ...draft, logoLockupNote: e.target.value })}
-          placeholder="Clear space, minimum size, lockup rules…"
+          placeholder={t("brandkit.phLogoRules")}
         />
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-foreground">General usage notes</label>
+        <label className="text-xs font-medium text-foreground">{t("brandkit.generalUsageNotes")}</label>
         <Textarea
           rows={2}
           value={draft.usageNotes ?? ""}
           onChange={(e) => setDraft({ ...draft, usageNotes: e.target.value })}
-          placeholder="Do's and don'ts"
+          placeholder={t("brandkit.phDosDonts")}
         />
       </div>
     </div>

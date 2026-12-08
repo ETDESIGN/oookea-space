@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { useT } from "@/lib/i18n";
 
 /**
  * Multi-currency display for invoices.
@@ -60,11 +61,12 @@ export function CurrencySwitch({
   onChange: (currency: string) => void;
   className?: string;
 }) {
+  const { t } = useT();
   return (
     <div
       className={`inline-flex items-center gap-1 rounded-lg border border-border bg-card p-1 ${className}`}
       role="group"
-      aria-label="Display currency"
+      aria-label={t("invoices.ariaDisplayCurrency")}
     >
       {DISPLAY_CURRENCIES.map((currency) => (
         <button
@@ -86,11 +88,12 @@ export function CurrencySwitch({
 }
 
 export function FxNote({ quote, from, to }: { quote: FxQuote; from: string; to: string }) {
+  const { t } = useT();
   if (!quote || from === to) return null;
   const margin = Math.round((quote.margin ?? 0) * 100);
   return (
     <p className="text-[11px] leading-relaxed text-muted-foreground">
-      Converted at the protected rate (+{margin}% FX margin). The invoice is issued in {from}.
+      {t("invoices.fxNote", { margin, from })}
     </p>
   );
 }

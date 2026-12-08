@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useT, type TKey } from "@/lib/i18n";
 import type { InvoiceStatus } from "@/types";
 
 type Audience = "client" | "admin";
@@ -7,30 +8,30 @@ type Audience = "client" | "admin";
  * Internal states read `sent`; a client reads the same state as "Awaiting
  * payment". Keep admin wording business-internal, keep client wording plain.
  */
-const config: Record<InvoiceStatus, { admin: string; client: string; className: string }> = {
+const config: Record<InvoiceStatus, { admin: TKey; client: TKey; className: string }> = {
   draft: {
-    admin: "Draft",
-    client: "Draft",
+    admin: "shell.common.draft",
+    client: "shell.common.draft",
     className: "bg-[#94A3B8]/10 text-muted-foreground border-muted-foreground/20",
   },
   sent: {
-    admin: "Sent",
-    client: "Awaiting payment",
+    admin: "shell.common.sent",
+    client: "invoices.awaitingPayment",
     className: "bg-[#F59E0B]/10 text-[#B45309] border-[#F59E0B]/30 dark:text-[#FBBF24]",
   },
   paid: {
-    admin: "Paid",
-    client: "Paid",
+    admin: "shell.common.paid",
+    client: "shell.common.paid",
     className: "bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/20",
   },
   overdue: {
-    admin: "Overdue",
-    client: "Payment overdue",
+    admin: "shell.common.overdue",
+    client: "invoices.paymentOverdue",
     className: "bg-[#EF4444]/10 text-destructive border-[#EF4444]/20",
   },
   cancelled: {
-    admin: "Cancelled",
-    client: "Cancelled",
+    admin: "invoices.cancelled",
+    client: "invoices.cancelled",
     className: "bg-[#64748B]/10 text-muted-foreground border-muted-foreground/20",
   },
 };
@@ -42,6 +43,7 @@ export function InvoiceStatusBadge({
   status: InvoiceStatus;
   audience?: Audience;
 }) {
+  const { t } = useT();
   const c = config[status] ?? config.draft;
   return (
     <span
@@ -50,7 +52,7 @@ export function InvoiceStatusBadge({
         c.className
       )}
     >
-      {c[audience]}
+      {t(c[audience])}
     </span>
   );
 }

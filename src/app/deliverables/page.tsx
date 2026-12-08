@@ -2,6 +2,7 @@
 
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { VaultDashboard } from "@/components/vault/vault-dashboard";
 import { Loader2, Package } from "lucide-react";
@@ -11,6 +12,7 @@ import { Id } from "../../../convex/_generated/dataModel";
 
 export default function DeliverablesPage() {
   const { user } = useAuth();
+  const { t } = useT();
 
   const modules = useQuery(
     api.projects.listModules,
@@ -43,9 +45,9 @@ export default function DeliverablesPage() {
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
               <Package className="h-8 w-8 text-muted-foreground" />
             </div>
-            <p className="text-lg font-medium text-foreground">No deliverables yet</p>
+            <p className="text-lg font-medium text-foreground">{t("deliverables.emptyTitle")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Your deliverables will appear here when assigned.
+              {t("deliverables.emptyBody")}
             </p>
           </div>
         </AppLayout>

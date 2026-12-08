@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 
 /**
  * DeadlineChip — live urgency state for a project deadline.
@@ -15,6 +16,7 @@ import { useAuth } from "@/lib/auth";
 export function DeadlineChip({ deadline }: { deadline?: string }) {
   const [nudged, setNudged] = useState(false);
   const { success } = useToast();
+  const { t, formatDate } = useT();
   const sessionToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
   const sendMessage = useMutation(api.projects.sendMessage);
   const createThread = useMutation(api.projects.createThread);
@@ -25,12 +27,12 @@ export function DeadlineChip({ deadline }: { deadline?: string }) {
   const days = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86400000);
   const state =
     days < 0
-      ? { tone: "text-[#DC2626] bg-[#EF4444]/10 border-[#EF4444]/30", pulse: false, label: `Overdue ${-days}d` }
+      ? { tone: "text-[#DC2626] bg-[#EF4444]/10 border-[#EF4444]/30", pulse: false, label: t("projects.overdueDays", { n: -days }) }
       : days <= 3
-        ? { tone: "text-[#DC2626] bg-[#EF4444]/10 border-[#EF4444]/30", pulse: true, label: `Due in ${days}d` }
+        ? { tone: "text-[#DC2626] bg-[#EF4444]/10 border-[#EF4444]/30", pulse: true, label: t("projects.dueInDays", { n: days }) }
         : days <= 14
-          ? { tone: "text-[#D97706] bg-[#F59E0B]/10 border-[#F59E0B]/30", pulse: false, label: `Due in ${days}d` }
-          : { tone: "text-muted-foreground bg-muted border-transparent", pulse: false, label: `Due ${new Date(deadline).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` };
+          ? { tone: "text-[#D97706] bg-[#F59E0B]/10 border-[#F59E0B]/30", pulse: false, label: t("projects.dueInDays", { n: days }) }
+          : { tone: "text-muted-foreground bg-muted border-transparent", pulse: false, label: t("projects.dueBy", { date: formatDate(deadline) }) };
 
   const { user } = useAuth();
 
@@ -49,7 +51,7 @@ export function DeadlineChip({ deadline }: { deadline?: string }) {
         body: "Friendly nudge — could you share a quick status update on the deadline? Thank you! 🙏",
       });
       setNudged(true);
-      success("Nudge sent", "The studio will see your check-in in Messages");
+      success(t("projects.nudgeSentTitle"), t("projects.nudgeSentBody"));
     } finally {
       setBusy(false);
     }
@@ -74,11 +76,11 @@ export function DeadlineChip({ deadline }: { deadline?: string }) {
           className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <BellRing className="h-3 w-3" />
-          Nudge studio
+          {t("projects.nudgeStudio")}
         </button>
       )}
       {nudged && (
-        <span className="text-[11px] text-muted-foreground">Nudged ✓</span>
+        <span className="text-[11px] text-muted-foreground">{t("projects.nudged")}</span>
       )}
     </div>
   );

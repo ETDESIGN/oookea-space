@@ -2,6 +2,7 @@
 
 import { CheckCircle2, Circle, Clock, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 /**
  * ProjectTimeline — Gantt-inspired phase timeline.
@@ -33,6 +34,7 @@ export function ProjectTimeline({
   startDate?: string;
   deadline?: string;
 }) {
+  const { t, formatDate } = useT();
   const sorted = [...phases].sort((a, b) => a.order - b.order);
   if (sorted.length === 0) return null;
 
@@ -40,7 +42,7 @@ export function ProjectTimeline({
   const pct = Math.round((approved / sorted.length) * 100);
 
   const fmt = (d?: string) =>
-    d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—";
+    d ? formatDate(d) : "—";
 
   return (
     <div className="space-y-4">
@@ -104,9 +106,9 @@ export function ProjectTimeline({
 
       {/* ── Meta row ───────────────────────────────────────────── */}
       <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-        <span>Start {fmt(startDate)}</span>
-        <span className="font-semibold text-foreground">{pct}% approved</span>
-        <span>Deadline {fmt(deadline)}</span>
+        <span>{t("projects.startWith", { date: fmt(startDate) })}</span>
+        <span className="font-semibold text-foreground">{t("projects.pctApproved", { n: pct })}</span>
+        <span>{t("projects.deadlineWith", { date: fmt(deadline) })}</span>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { DeadlineChip } from "@/components/projects/deadline-chip";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ProjectCard } from "@/components/projects/project-card";
@@ -15,18 +16,28 @@ import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 import type { Project } from "@/types";
 
-const statusFilters: { label: string; value: string }[] = [
-  { label: "All", value: "all" },
-  { label: "Active", value: "active" },
-  { label: "Completed", value: "completed" },
-  { label: "On Hold", value: "on-hold" },
-];
+const statusFilters = [
+  { value: "all", labelKey: "all" },
+  { value: "active", labelKey: "active" },
+  { value: "completed", labelKey: "completed" },
+  { value: "on-hold", labelKey: "onHold" },
+] as const;
+
+type FilterLabelKey = (typeof statusFilters)[number]["labelKey"];
 
 export default function ProjectsPage() {
   const { user } = useAuth();
+  const { t } = useT();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  const filterLabels: Record<FilterLabelKey, string> = {
+    all: t("shell.common.all"),
+    active: t("shell.common.active"),
+    completed: t("shell.common.completed"),
+    onHold: t("projects.onHold"),
+  };
 
   const clientId = user?.role === "admin" ? undefined : (user?.id as Id<"users">);
   const projects = useQuery(api.projects.listProjects, { token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  clientId });
@@ -47,9 +58,9 @@ export default function ProjectsPage() {
         <div className="space-y-6">
           {/* Header */}
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Projects</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t("projects.title")}</h1>
             <p className="mt-1 text-muted-foreground">
-              Track progress on all your active and completed projects.
+              {t("projects.subtitle")}
             </p>
           </div>
 
@@ -63,7 +74,7 @@ export default function ProjectsPage() {
                     value={s.value}
                     className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm"
                   >
-                    {s.label}
+                    {filterLabels[s.labelKey]}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -73,7 +84,7 @@ export default function ProjectsPage() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search projects…"
+                  placeholder={t("projects.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-64 pl-9 border-border bg-card"
@@ -109,8 +120,8 @@ export default function ProjectsPage() {
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
                 <Search className="h-8 w-8 text-muted-foreground" />
               </div>
-              <p className="text-lg font-medium text-foreground">No projects found</p>
-              <p className="mt-1 text-sm text-muted-foreground">Try adjusting your search or filters.</p>
+              <p className="text-lg font-medium text-foreground">{t("projects.emptyTitle")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("projects.emptyBody")}</p>
             </div>
           ) : projects !== undefined && viewMode === "grid" ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -157,8 +168,8 @@ export default function ProjectsPage() {
                   <div className="text-right">
                     <p className="text-sm font-medium text-foreground">{project.progress}%</p>
                     <p className="text-xs text-muted-foreground">
-                      {project.status === "active" ? "Active" :
-                       project.status === "completed" ? "Completed" : "On Hold"}
+                      {project.status === "active" ? t("shell.common.active") :
+                       project.status === "completed" ? t("shell.common.completed") : t("projects.onHold")}
                     </p>
                   </div>
                 </a>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MessageSquare, Check, X, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 /**
  * PinBoard — optional visual annotation layer for image deliverables.
@@ -27,6 +28,7 @@ type Pin = {
 };
 
 export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; artUrl: string }) {
+  const { t, formatDate } = useT();
   const sessionToken = typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
   const pins = useQuery(
     api.projects.listPins,
@@ -73,7 +75,7 @@ export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; art
         className="relative cursor-crosshair overflow-hidden rounded-xl border border-border"
         onClick={handleClick}
       >
-        <img src={artUrl} alt="deliverable" className="block max-h-72 w-full object-contain bg-background" />
+        <img src={artUrl} alt={t("projects.deliverableAlt")} className="block max-h-72 w-full object-contain bg-background" />
 
         {/* Existing pins */}
         {(pins ?? []).map((p, i) => (
@@ -114,7 +116,7 @@ export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; art
                 <p className="mt-1 text-xs leading-relaxed text-foreground">{p.body}</p>
                 <div className="mt-2 flex items-center justify-between">
                   <span className="text-[10px] text-muted-foreground">
-                    {new Date(p.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {formatDate(p.createdAt)}
                   </span>
                   <button
                     className={cn(
@@ -132,7 +134,7 @@ export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; art
                     }
                   >
                     <Check className="h-3 w-3" />
-                    {p.resolved ? "Reopen" : "Resolve"}
+                    {p.resolved ? t("projects.reopen") : t("projects.resolve")}
                   </button>
                 </div>
               </div>
@@ -152,7 +154,7 @@ export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; art
           >
             <Textarea
               autoFocus
-              placeholder="What should change here?"
+              placeholder={t("projects.pinPlaceholder")}
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={2}
@@ -168,7 +170,7 @@ export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; art
                 disabled={!text.trim()}
                 onClick={submit}
               >
-                <MessageSquare className="mr-1 h-3 w-3" /> Pin
+                <MessageSquare className="mr-1 h-3 w-3" /> {t("projects.pin")}
               </Button>
             </div>
           </div>
@@ -179,11 +181,11 @@ export function PinBoard({ deliverableId, artUrl }: { deliverableId: string; art
       <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
         <span className="flex items-center gap-1">
           <MapPin className="h-3 w-3" />
-          Click the image to comment
+          {t("projects.clickToComment")}
         </span>
         {open > 0 && (
           <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
-            {open} open pin{open > 1 ? "s" : ""}
+            {open > 1 ? t("projects.openPinPlural", { n: open }) : t("projects.openPinSingular", { n: open })}
           </span>
         )}
       </div>

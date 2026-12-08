@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -19,6 +20,8 @@ export function StatCard({
   trend,
   color,
 }: StatCardProps) {
+  const { t } = useT();
+
   return (
     <Card className="border-border bg-card shadow-sm hover:shadow-md transition-shadow">
       <CardContent className="p-6">
@@ -39,7 +42,7 @@ export function StatCard({
                 )}
               >
                 {trend.positive ? "↑" : "↓"} {Math.abs(trend.value)}%{" "}
-                <span className="text-muted-foreground">vs last month</span>
+                <span className="text-muted-foreground">{t("dashboard.vsLastMonth")}</span>
               </p>
             )}
           </div>

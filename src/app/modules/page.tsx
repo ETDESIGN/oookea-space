@@ -2,6 +2,7 @@
 
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT, type TKey } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2 } from "lucide-react";
@@ -41,8 +42,15 @@ const statusStyles: Record<ModuleStatus, string> = {
   "Coming Soon": "bg-slate-50 text-slate-500 border border-slate-200",
 };
 
+const statusLabels: Record<ModuleStatus, TKey> = {
+  Active: "modules.statusActive",
+  Beta: "modules.statusBeta",
+  "Coming Soon": "modules.statusComingSoon",
+};
+
 export default function ModulesPage() {
   const { user } = useAuth();
+  const { t } = useT();
 
   const modules = useQuery(
     api.projects.listModules,
@@ -84,9 +92,9 @@ export default function ModulesPage() {
         <div className="space-y-6">
           {/* Header */}
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Modules</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t("modules.title")}</h1>
             <p className="mt-1 text-muted-foreground">
-              Access your client-specific tools and integrated services.
+              {t("modules.subtitle")}
             </p>
           </div>
 
@@ -96,8 +104,8 @@ export default function ModulesPage() {
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
                 <span className="text-2xl">📦</span>
               </div>
-              <p className="text-lg font-medium text-foreground">No modules available</p>
-              <p className="mt-1 text-sm text-muted-foreground">Your modules will appear here when assigned.</p>
+              <p className="text-lg font-medium text-foreground">{t("modules.noModules")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("modules.noModulesHint")}</p>
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2">
@@ -110,7 +118,7 @@ export default function ModulesPage() {
                   <span
                     className={`absolute right-4 top-4 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusStyles[mod.status]}`}
                   >
-                    {mod.status}
+                    {t(statusLabels[mod.status])}
                   </span>
 
                   {/* Icon */}
@@ -136,7 +144,7 @@ export default function ModulesPage() {
                         className={`border-border text-muted-foreground cursor-not-allowed`}
                         disabled
                       >
-                        Coming Soon
+                        {t(statusLabels["Coming Soon"])}
                       </Button>
                     ) : (
                       <Link href={`/modules/${mod.slug}`}>
@@ -144,7 +152,7 @@ export default function ModulesPage() {
                           className={`${mod.accentBg} ${mod.accentText} border ${mod.accentBorder} hover:opacity-90 transition-opacity`}
                           variant="outline"
                         >
-                          Launch Module
+                          {t("modules.launchModule")}
                           <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                       </Link>

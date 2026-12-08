@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -5,12 +7,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Calendar, ArrowRight } from "lucide-react";
 import type { Project, ProjectStatus } from "@/types";
+import { useT, type TKey } from "@/lib/i18n";
 
-const statusConfig: Record<ProjectStatus, { label: string; color: string }> = {
-  active: { label: "Active", color: "bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/20" },
-  completed: { label: "Completed", color: "bg-primary/10 text-primary border-primary/20" },
-  "on-hold": { label: "On Hold", color: "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20" },
-  draft: { label: "Draft", color: "bg-[#94A3B8]/10 text-muted-foreground border-muted-foreground/20" },
+const statusConfig: Record<ProjectStatus, { labelKey: TKey; color: string }> = {
+  active: { labelKey: "shell.common.active", color: "bg-[#22C55E]/10 text-[#22C55E] border-[#22C55E]/20" },
+  completed: { labelKey: "shell.common.completed", color: "bg-primary/10 text-primary border-primary/20" },
+  "on-hold": { labelKey: "projects.onHold", color: "bg-[#F59E0B]/10 text-[#F59E0B] border-[#F59E0B]/20" },
+  draft: { labelKey: "shell.common.draft", color: "bg-[#94A3B8]/10 text-muted-foreground border-muted-foreground/20" },
 };
 
 interface ProjectCardProps {
@@ -18,6 +21,7 @@ interface ProjectCardProps {
 }
 
 export function ProjectCard({ project }: ProjectCardProps) {
+  const { t, formatDate } = useT();
   const config = statusConfig[project.status];
 
   return (
@@ -43,7 +47,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               config.color
             )}
           >
-            {config.label}
+            {t(config.labelKey)}
           </Badge>
         </div>
 
@@ -63,7 +67,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
           {/* Progress */}
           <div className="mt-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Progress</span>
+              <span className="text-muted-foreground">{t("projects.progress")}</span>
               <span className="font-medium text-foreground">
                 {project.progress}%
               </span>
@@ -78,14 +82,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
           <div className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Calendar className="h-3.5 w-3.5" />
             <span>
-              Due{" "}
               {project.deadline
-                ? new Date(project.deadline).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })
-                : "TBD"}
+                ? t("projects.dueBy", { date: formatDate(project.deadline) })
+                : t("projects.tbd")}
             </span>
           </div>
         </CardContent>

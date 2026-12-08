@@ -7,6 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowUpRight, Check } from "lucide-react";
 import { ProtectedRoute, useAuth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/app-layout";
+import { useT } from "@/lib/i18n";
 import { api } from "../../../../convex/_generated/api";
 import { Id } from "../../../../convex/_generated/dataModel";
 
@@ -99,6 +100,7 @@ function BrowserFrame({
 
 function CaseStudyContent({ id }: { id: string }) {
   const { user } = useAuth();
+  const { t } = useT();
   const sessionToken =
     typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : "";
   const study = useQuery(
@@ -120,16 +122,16 @@ function CaseStudyContent({ id }: { id: string }) {
     return (
       <div className="mx-auto max-w-xl py-24 text-center">
         <h1 className="font-display text-2xl font-bold text-foreground">
-          This case study is not available
+          {t("casestudies.notFoundTitle")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          It may have been unpublished, or it belongs to another client.
+          {t("casestudies.notFoundBody")}
         </p>
         <Link
           href="/case-studies"
           className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" /> All case studies
+          <ArrowLeft className="h-4 w-4" /> {t("casestudies.backToAll")}
         </Link>
       </div>
     );
@@ -154,7 +156,7 @@ function CaseStudyContent({ id }: { id: string }) {
           href="/case-studies"
           className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Case studies
+          <ArrowLeft className="h-3.5 w-3.5" /> {t("casestudies.backLink")}
         </Link>
 
         <p
@@ -177,10 +179,10 @@ function CaseStudyContent({ id }: { id: string }) {
         {/* Meta strip */}
         <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-[1.3fr_1.5fr_1.3fr_0.6fr]">
           {[
-            { k: "Client", v: study.client },
-            { k: "Scope", v: study.role },
-            { k: "Stack", v: study.stack },
-            { k: "Year", v: String(study.year) },
+            { k: t("casestudies.metaClient"), v: study.client },
+            { k: t("casestudies.metaScope"), v: study.role },
+            { k: t("casestudies.metaStack"), v: study.stack },
+            { k: t("casestudies.metaYear"), v: String(study.year) },
           ]
             .filter((row) => Boolean(row.v))
             .map((row) => (
@@ -259,10 +261,10 @@ function CaseStudyContent({ id }: { id: string }) {
         <Reveal className="mt-16">
           <div className="flex items-baseline justify-between border-t border-border pt-8">
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              Shipped
+              {t("casestudies.shipped")}
             </h2>
             <span className="text-xs uppercase tracking-wider text-muted-foreground">
-              {deliverables.length} deliverables
+              {t("casestudies.deliverableCount", { count: deliverables.length })}
             </span>
           </div>
           <ul className="mt-6 divide-y divide-border">
@@ -325,7 +327,7 @@ function CaseStudyContent({ id }: { id: string }) {
         <Reveal className="mt-16">
           <section className="border-t border-border pt-8">
             <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
-              Where it stands
+              {t("casestudies.outcomeTitle")}
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-foreground/80 whitespace-pre-line">
               {study.outcome}
@@ -338,7 +340,7 @@ function CaseStudyContent({ id }: { id: string }) {
                 className="mt-6 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                 style={{ backgroundColor: accent }}
               >
-                Visit the live site
+                {t("casestudies.visitSite")}
                 <ArrowUpRight className="h-4 w-4" />
               </a>
             )}
@@ -349,13 +351,13 @@ function CaseStudyContent({ id }: { id: string }) {
       {/* ── Footer ─────────────────────────────────────────── */}
       <footer className="mt-20 flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          Delivered by Oookea — Digital Atelier · {study.year}
+          {t("casestudies.footer", { year: study.year })}
         </p>
         <Link
           href="/case-studies"
           className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          ← All case studies
+          {t("casestudies.backToAll")}
         </Link>
       </footer>
     </article>

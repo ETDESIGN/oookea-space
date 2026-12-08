@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT, type TKey } from "@/lib/i18n";
 import { PinBoard } from "@/components/projects/pin-board";
 
 /**
@@ -38,13 +39,20 @@ type Deliverable = {
 };
 
 const STATUS_CONFIG = {
-  approved: { icon: CheckCircle2, color: "text-[#22C55E]", label: "Approved" },
-  rejected: { icon: XCircle, color: "text-[#EF4444]", label: "Rejected" },
-  changes_requested: { icon: MessageSquareWarning, color: "text-[#F59E0B]", label: "Changes requested" },
-  pending: { icon: Clock, color: "text-[#94A3B8]", label: "Awaiting review" },
+  approved: { icon: CheckCircle2, color: "text-[#22C55E]", labelKey: "shell.common.approved" },
+  rejected: { icon: XCircle, color: "text-[#EF4444]", labelKey: "projects.rejected" },
+  changes_requested: { icon: MessageSquareWarning, color: "text-[#F59E0B]", labelKey: "projects.changesRequested" },
+  pending: { icon: Clock, color: "text-[#94A3B8]", labelKey: "projects.awaitingReview" },
 } as const;
 
+const BY_KEY: Record<"approved" | "rejected" | "changes_requested", TKey> = {
+  approved: "projects.approvedBy",
+  rejected: "projects.rejectedBy",
+  changes_requested: "projects.changesRequestedBy",
+};
+
 export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) {
+  const { t, formatDate } = useT();
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -115,7 +123,7 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
                   className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
                 >
                   <span className="rounded-md border-[3px] border-[#22C55E]/80 px-4 py-1.5 text-lg font-black uppercase tracking-[0.2em] text-[#22C55E]/90 backdrop-blur-[1px]">
-                    Approved
+                    {t("shell.common.approved")}
                   </span>
                 </motion.div>
               )}
@@ -130,14 +138,11 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
                   {status !== "pending" && d.approvedAt && (
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      {cfg.label}
-                      {d.approverName ? ` by ${d.approverName}` : ""}
+                      {d.approverName
+                        ? t(BY_KEY[status], { name: d.approverName })
+                        : t(cfg.labelKey)}
                       {" · "}
-                      {new Date(d.approvedAt).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
+                      {formatDate(d.approvedAt)}
                       {d.approvedAt && Date.now() - d.approvedAt > 0 ? "" : ""}
                     </p>
                   )}
@@ -169,7 +174,7 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
                       disabled={status === "approved"}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approve
+                      {t("projects.approve")}
                     </Button>
                     <Button
                       size="sm"
@@ -181,7 +186,7 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
                       }}
                     >
                       <MessageSquareWarning className="h-3.5 w-3.5" />
-                      Changes
+                      {t("projects.changes")}
                     </Button>
                     <Button
                       size="sm"
@@ -200,7 +205,7 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
             {noteFor === d._id && (
               <div className="mt-3 space-y-2 rounded-lg border border-border bg-background p-3">
                 <Textarea
-                  placeholder="What should change? (required)"
+                  placeholder={t("projects.notePlaceholder")}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   rows={2}
@@ -208,7 +213,7 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
                 />
                 <div className="flex justify-end gap-2">
                   <Button size="sm" variant="ghost" onClick={() => setNoteFor(null)}>
-                    Cancel
+                    {t("shell.common.cancel")}
                   </Button>
                   <Button
                     size="sm"
@@ -216,7 +221,7 @@ export function ApprovalList({ deliverables }: { deliverables: Deliverable[] }) 
                     className="bg-primary text-white hover:bg-primary/90"
                     onClick={() => submit(d._id, "changes_requested", true)}
                   >
-                    Send feedback
+                    {t("projects.sendFeedback")}
                   </Button>
                 </div>
               </div>

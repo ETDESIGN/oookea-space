@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Lock, Loader2, CheckCircle2, XCircle, Clock, MessageSquareWarning } from "lucide-react";
 import { OookeaMark } from "@/components/brand/oookea-mark";
+import { useT } from "@/lib/i18n";
 
 /**
  * Public review page — /review/[token]
@@ -17,6 +18,7 @@ import { OookeaMark } from "@/components/brand/oookea-mark";
 
 export default function ReviewPage({ params }: { params: Promise<{ token: string }> }) {
   const { token: linkToken } = use(params);
+  const { t, formatDateTime } = useT();
   const [password, setPassword] = useState("");
   const [unlocked, setUnlocked] = useState(false);
   const [unlockError, setUnlockError] = useState("");
@@ -37,7 +39,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
     setUnlockError("");
     const result = await unlock({ linkToken, password });
     if (!result) {
-      setUnlockError("Incorrect password or expired link.");
+      setUnlockError(t("pub.unlockError"));
       return;
     }
     (window as any).__reviewData = result;
@@ -67,9 +69,9 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
         ) : meta === null ? (
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-10 text-center shadow-xl">
             <XCircle className="mx-auto mb-3 h-10 w-10 text-[#EF4444]" />
-            <h1 className="text-lg font-semibold text-[#0F172A]">Link unavailable</h1>
+            <h1 className="text-lg font-semibold text-[#0F172A]">{t("pub.linkUnavailableTitle")}</h1>
             <p className="mt-1 text-sm text-[#64748B]">
-              This review link has expired or was revoked.
+              {t("pub.linkUnavailableBody")}
             </p>
           </div>
         ) : !unlocked ? (
@@ -79,7 +81,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
               <Lock className="mx-auto mb-3 h-8 w-8 text-[#6366F1]" />
               <h1 className="text-xl font-bold text-[#0F172A]">{meta.title}</h1>
               <p className="mt-1 text-sm text-[#64748B]">
-                {meta.projectTitle} · enter the password you received
+                {t("pub.enterPasswordHint", { project: meta.projectTitle })}
               </p>
             </div>
             {unlockError && (
@@ -96,7 +98,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
             >
               <Input
                 type="password"
-                placeholder="Review password"
+                placeholder={t("pub.phPassword")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="h-11 text-center"
@@ -107,7 +109,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
                 className="h-11 w-full bg-[#6366F1] text-white hover:bg-[#4F46E5]"
                 disabled={!password}
               >
-                Unlock review
+                {t("pub.unlock")}
               </Button>
             </form>
           </div>
@@ -117,7 +119,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-xl">
               <h1 className="text-xl font-bold text-[#0F172A]">{content.title}</h1>
               <p className="mt-1 text-sm text-[#64748B]">
-                {content.project?.title} · {content.project?.progress ?? 0}% approved
+                {t("pub.percentApproved", { progress: content.project?.progress ?? 0, project: content.project?.title ?? "" })}
               </p>
 
               <div className="mt-6 space-y-3">
@@ -159,7 +161,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
 
             {/* Comments */}
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 shadow-xl">
-              <h2 className="mb-4 text-base font-semibold text-[#0F172A]">Leave feedback</h2>
+              <h2 className="mb-4 text-base font-semibold text-[#0F172A]">{t("pub.leaveFeedback")}</h2>
               {(comments ?? []).length > 0 && (
                 <div className="mb-4 space-y-3">
                   {(comments ?? []).map((c: any) => (
@@ -167,12 +169,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
                       <p className="text-xs font-semibold text-[#6366F1]">{c.authorName}</p>
                       <p className="mt-1 text-sm text-[#0F172A]">{c.body}</p>
                       <p className="mt-1 text-[10px] text-[#94A3B8]">
-                        {new Date(c.createdAt).toLocaleString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        })}
+                        {formatDateTime(c.createdAt)}
                       </p>
                     </div>
                   ))}
@@ -180,7 +177,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
               )}
               {posted ? (
                 <p className="rounded-lg bg-[#F0FDF4] px-4 py-3 text-center text-sm text-[#16A34A]">
-                  Thank you — your feedback was sent to the team.
+                  {t("pub.feedbackSent")}
                 </p>
               ) : (
                 <form
@@ -194,13 +191,13 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
                   }}
                 >
                   <Input
-                    placeholder="Your name"
+                    placeholder={t("pub.phYourName")}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="h-10"
                   />
                   <Textarea
-                    placeholder="Your feedback…"
+                    placeholder={t("pub.phFeedback")}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     rows={3}
@@ -210,14 +207,14 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
                     className="w-full bg-[#6366F1] text-white hover:bg-[#4F46E5]"
                     disabled={!name.trim() || !comment.trim()}
                   >
-                    Send feedback
+                    {t("pub.sendFeedback")}
                   </Button>
                 </form>
               )}
             </div>
 
             <p className="text-center text-xs text-zinc-400">
-              Powered by <span className="font-semibold">Oookea — Digital Atelier</span>
+              {t("pub.poweredBy")} <span className="font-semibold">Oookea — Digital Atelier</span>
             </p>
           </div>
         )}

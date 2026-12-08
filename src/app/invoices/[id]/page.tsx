@@ -2,6 +2,7 @@
 
 import { use, useState, useCallback } from "react";
 import { ProtectedRoute, useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { InvoicePDFDocument } from "@/components/invoices/invoice-pdf";
@@ -66,20 +67,13 @@ function formatCurrency(amount: number, currency = "USD"): string {
   }).format(amount);
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
 export default function InvoiceDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { user } = useAuth();
+  const { t, formatDate } = useT();
   const { id } = use(params);
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -205,9 +199,9 @@ export default function InvoiceDetailPage({
       <ProtectedRoute>
         <AppLayout>
           <div className="flex flex-col items-center justify-center py-20">
-            <p className="text-lg font-medium text-foreground">Invoice not found</p>
+            <p className="text-lg font-medium text-foreground">{t("invoices.notFoundTitle")}</p>
             <a href="/invoices" className="mt-2 text-sm text-primary hover:underline">
-              Back to Invoices
+              {t("invoices.backToInvoices")}
             </a>
           </div>
         </AppLayout>
@@ -232,7 +226,7 @@ export default function InvoiceDetailPage({
                 className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to Invoices
+                {t("invoices.backToInvoices")}
               </a>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -248,12 +242,12 @@ export default function InvoiceDetailPage({
                     {copiedLink ? (
                       <>
                         <Check className="h-4 w-4 text-[#22C55E]" />
-                        Copied link
+                        {t("invoices.copiedLink")}
                       </>
                     ) : (
                       <>
                         <Link2 className="h-4 w-4" />
-                        Pay Link
+                        {t("invoices.payLink")}
                       </>
                     )}
                   </Button>
@@ -264,7 +258,7 @@ export default function InvoiceDetailPage({
                     onClick={() => setSendOpen(true)}
                   >
                     <Send className="h-4 w-4" />
-                    Email Invoice
+                    {t("invoices.emailInvoice")}
                   </Button>
                 </>
               )}
@@ -275,7 +269,7 @@ export default function InvoiceDetailPage({
                 onClick={() => window.print()}
               >
                 <Printer className="h-4 w-4" />
-                Print
+                {t("invoices.print")}
               </Button>
               <Button
                 size="sm"
@@ -288,7 +282,7 @@ export default function InvoiceDetailPage({
                 ) : (
                   <Download className="h-4 w-4" />
                 )}
-                {generatingPDF ? "Generating…" : "Download PDF"}
+                {generatingPDF ? t("invoices.generating") : t("invoices.downloadPdf")}
               </Button>
             </div>
           </div>
@@ -316,25 +310,25 @@ export default function InvoiceDetailPage({
                     </div>
                   </div>
                   <div className="text-left sm:text-right">
-                    <h1 className="text-2xl font-bold text-foreground">Invoice</h1>
+                    <h1 className="text-2xl font-bold text-foreground">{t("invoices.invoiceTitle")}</h1>
                     <div className="mt-2 space-y-1">
                       <div className="flex items-center gap-2 text-sm sm:justify-end">
                         <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="text-muted-foreground">Invoice:</span>
+                        <span className="text-muted-foreground">{t("invoices.invoiceLabel")}</span>
                         <span className="font-semibold text-foreground">{invoice.number}</span>
                       </div>
                       <div className="flex items-center gap-2 text-sm sm:justify-end">
                         <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="text-muted-foreground">Issued:</span>
+                        <span className="text-muted-foreground">{t("invoices.issuedLabel")}</span>
                         <span className="font-medium text-foreground">
-                          {formatDate(invoice.issueDate)}
+                          {formatDate(invoice.issueDate, "long")}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 text-sm sm:justify-end">
                         <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="text-muted-foreground">Due:</span>
+                        <span className="text-muted-foreground">{t("invoices.dueLabel")}</span>
                         <span className="font-medium text-foreground">
-                          {formatDate(invoice.dueDate)}
+                          {formatDate(invoice.dueDate, "long")}
                         </span>
                       </div>
                       <div className="pt-1">
@@ -349,7 +343,7 @@ export default function InvoiceDetailPage({
                 {/* Bill To */}
                 <div className="rounded-lg bg-background border border-border">
                   <p className="border-b border-border px-5 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Bill To
+                    {t("invoices.billTo")}
                   </p>
                   <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] sm:gap-8">
                     {(() => {
@@ -357,15 +351,15 @@ export default function InvoiceDetailPage({
                         company?: string; name?: string; email?: string; phone?: string;
                         contactName?: string; billingAddress?: string; taxId?: string; website?: string;
                       } | null | undefined;
-                      const company = c?.company || user?.company || c?.name || user?.name || "Client";
+                      const company = c?.company || user?.company || c?.name || user?.name || t("invoices.fallbackClientName");
                       const contact = c?.contactName;
                       const address = c?.billingAddress;
                       const email = c?.email || user?.email;
                       const phone = c?.phone;
                       const rows: { label: string; value?: string }[] = [
-                        { label: "Email", value: email },
-                        { label: "Phone", value: phone },
-                        { label: "Web", value: c?.website },
+                        { label: t("shell.common.email"), value: email },
+                        { label: t("shell.common.phone"), value: phone },
+                        { label: t("invoices.webLabel"), value: c?.website },
                       ].filter((r) => Boolean(r.value));
                       return (
                         <>
@@ -413,16 +407,16 @@ export default function InvoiceDetailPage({
                     <TableHeader>
                       <TableRow className="border-b border-border bg-muted/60 hover:bg-muted/60">
                         <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Description
+                          {t("shell.common.description")}
                         </TableHead>
                         <TableHead className="w-20 text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Qty
+                          {t("shell.common.quantity")}
                         </TableHead>
                         <TableHead className="w-32 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Unit Price
+                          {t("shell.common.unitPrice")}
                         </TableHead>
                         <TableHead className="w-32 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Total
+                          {t("shell.common.total")}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -457,20 +451,20 @@ export default function InvoiceDetailPage({
                 <div className="mt-6 flex justify-end">
                   <div className="w-full max-w-xs space-y-3">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="text-muted-foreground">{t("shell.common.subtotal")}</span>
                       <span className="font-medium text-foreground">
                         {fmt(invoice.subtotal)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Tax ({invoice.taxRate}%)</span>
+                      <span className="text-muted-foreground">{t("invoices.taxLabel", { rate: invoice.taxRate })}</span>
                       <span className="font-medium text-foreground">
                         {fmt(invoice.taxAmount)}
                       </span>
                     </div>
                     <Separator className="bg-border" />
                     <div className="flex items-center justify-between">
-                      <span className="text-base font-bold text-foreground">Grand Total</span>
+                      <span className="text-base font-bold text-foreground">{t("invoices.grandTotal")}</span>
                       <span className="text-xl font-bold text-primary">
                         {converting ? "≈ " : ""}
                         {fmt(invoice.total)}
@@ -485,7 +479,7 @@ export default function InvoiceDetailPage({
                   <div>
                     {isAdmin && invoice.status === "draft" && (
                       <p className="mt-6 text-[11px] font-medium text-[#F59E0B] print:hidden">
-                        Admin preview — clients see the payment panel below once the invoice is sent.
+                        {t("invoices.adminPreviewNote")}
                       </p>
                     )}
                     <InvoicePaymentPanel
@@ -505,7 +499,7 @@ export default function InvoiceDetailPage({
                     <Separator className="my-8 bg-border" />
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-                        Notes
+                        {t("shell.common.notes")}
                       </p>
                       <p className="text-sm leading-relaxed text-muted-foreground">
                         {invoice.notes}
@@ -518,7 +512,7 @@ export default function InvoiceDetailPage({
                 <Separator className="my-8 bg-border" />
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground">
-                    Thank you for your business!
+                    {t("invoices.thankYou")}
                   </p>
                   <div className="mt-2 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                     <Mail className="h-3 w-3" />

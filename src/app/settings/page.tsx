@@ -15,10 +15,12 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 import { useTheme } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 
 export default function SettingsPage() {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useT();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
@@ -92,8 +94,8 @@ export default function SettingsPage() {
   const handleChangePassword = async () => {
     setPwError("");
     if (!user?.id) return;
-    if (newPw !== confirmPw) { setPwError("Passwords don't match"); return; }
-    if (newPw.length < 6) { setPwError("Password must be at least 6 characters"); return; }
+    if (newPw !== confirmPw) { setPwError(t("settings.errorMismatch")); return; }
+    if (newPw.length < 6) { setPwError(t("settings.errorShort")); return; }
     setPwSaving(true);
     try {
       await changePassword({ token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""),  id: user.id as Id<"users">, currentPassword: currentPw, newPassword: newPw });
@@ -101,7 +103,7 @@ export default function SettingsPage() {
       setPwSaved(true);
       setTimeout(() => setPwSaved(false), 2500);
     } catch (err: any) {
-      setPwError(err?.message || "Failed to change password");
+      setPwError(err?.message || t("settings.errorFailed"));
     } finally {
       setPwSaving(false);
     }
@@ -114,15 +116,15 @@ export default function SettingsPage() {
       <AppLayout>
         <div className="max-w-2xl space-y-6">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-            <p className="mt-1 text-muted-foreground">Manage your account preferences.</p>
+            <h1 className="text-2xl font-bold text-foreground">{t("settings.title")}</h1>
+            <p className="mt-1 text-muted-foreground">{t("settings.subtitle")}</p>
           </div>
 
           {/* Success Banner */}
           {saved && (
             <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
               <Check className="h-4 w-4" />
-              Profile updated successfully!
+              {t("settings.savedProfile")}
             </div>
           )}
 
@@ -131,26 +133,26 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <User className="h-4 w-4 text-primary" />
-                Profile
+                {t("settings.profileTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+                <Label htmlFor="name">{t("settings.fullName")}</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="border-border" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("shell.common.email")}</Label>
                 <Input id="email" value={(profile as any)?.email ?? user?.email ?? ""} disabled className="border-border bg-background text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">Contact your account manager to change your email.</p>
+                <p className="text-xs text-muted-foreground">{t("settings.emailHint")}</p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+1 (555) 000-0000" className="border-border" />
+                <Label htmlFor="phone">{t("shell.common.phone")}</Label>
+                <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("settings.phPhone")} className="border-border" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="company">Company</Label>
-                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Your company name" className="border-border" />
+                <Label htmlFor="company">{t("settings.company")}</Label>
+                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t("settings.phCompany")} className="border-border" />
               </div>
             </CardContent>
           </Card>
@@ -160,7 +162,7 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <User className="h-4 w-4 text-primary" />
-                Change Password
+                {t("settings.passwordTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -173,24 +175,24 @@ export default function SettingsPage() {
               {pwSaved && (
                 <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400">
                   <Check className="h-4 w-4" />
-                  Password updated successfully!
+                  {t("settings.savedPassword")}
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="current-password">Current Password</Label>
+                <Label htmlFor="current-password">{t("settings.currentPassword")}</Label>
                 <Input id="current-password" type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} className="border-border" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-password">New Password</Label>
+                <Label htmlFor="new-password">{t("settings.newPassword")}</Label>
                 <Input id="new-password" type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} className="border-border" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirm New Password</Label>
+                <Label htmlFor="confirm-password">{t("settings.confirmPassword")}</Label>
                 <Input id="confirm-password" type="password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} className="border-border" />
               </div>
               <div className="flex justify-end">
                 <Button onClick={handleChangePassword} disabled={pwSaving || !currentPw || !newPw} className="bg-primary hover:bg-primary/90">
-                  {pwSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Changing…</> : "Change Password"}
+                  {pwSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t("settings.changing")}</> : t("settings.changePassword")}
                 </Button>
               </div>
             </CardContent>
@@ -201,14 +203,14 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Bell className="h-4 w-4 text-primary" />
-                Notifications
+                {t("settings.notifications")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Invoice emails</p>
-                  <p className="text-xs text-muted-foreground">Get notified when a new invoice is sent</p>
+                  <p className="text-sm font-medium text-foreground">{t("settings.notifInvoices")}</p>
+                  <p className="text-xs text-muted-foreground">{t("settings.notifInvoicesHint")}</p>
                 </div>
                 <Checkbox
                   checked={notifications.invoiceEmail}
@@ -219,8 +221,8 @@ export default function SettingsPage() {
               <Separator className="bg-border" />
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Message emails</p>
-                  <p className="text-xs text-muted-foreground">Get notified when you receive a new message</p>
+                  <p className="text-sm font-medium text-foreground">{t("settings.notifMessages")}</p>
+                  <p className="text-xs text-muted-foreground">{t("settings.notifMessagesHint")}</p>
                 </div>
                 <Checkbox
                   checked={notifications.messageEmail}
@@ -231,8 +233,8 @@ export default function SettingsPage() {
               <Separator className="bg-border" />
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Project updates</p>
-                  <p className="text-xs text-muted-foreground">Get notified on project milestones and changes</p>
+                  <p className="text-sm font-medium text-foreground">{t("settings.notifProjects")}</p>
+                  <p className="text-xs text-muted-foreground">{t("settings.notifProjectsHint")}</p>
                 </div>
                 <Checkbox
                   checked={notifications.projectUpdate}
@@ -248,14 +250,14 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Palette className="h-4 w-4 text-primary" />
-                Appearance
+                {t("settings.appearance")}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-foreground">Dark Mode</p>
-                  <p className="text-xs text-muted-foreground">Switch between light and dark theme</p>
+                  <p className="text-sm font-medium text-foreground">{t("settings.darkMode")}</p>
+                  <p className="text-xs text-muted-foreground">{t("settings.darkModeHint")}</p>
                 </div>
                 <button
                   onClick={toggleTheme}

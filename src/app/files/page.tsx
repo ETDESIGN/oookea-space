@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT, type TKey } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { FileCard } from "@/components/files/file-card";
 import { UploadZone } from "@/components/files/upload-zone";
@@ -23,12 +24,12 @@ import { api } from "../../../convex/_generated/api";
 import { Id } from "../../../convex/_generated/dataModel";
 import type { FileItem, FileType } from "@/types";
 
-const fileTabs: { label: string; value: string; filter?: FileType }[] = [
-  { label: "All Files", value: "all" },
-  { label: "Images", value: "image", filter: "image" },
-  { label: "Documents", value: "document", filter: "document" },
-  { label: "Videos", value: "video", filter: "video" },
-  { label: "Other", value: "other", filter: "other" },
+const fileTabs: { labelKey: TKey; value: string; filter?: FileType }[] = [
+  { labelKey: "files.allFiles", value: "all" },
+  { labelKey: "files.images", value: "image", filter: "image" },
+  { labelKey: "files.documents", value: "document", filter: "document" },
+  { labelKey: "files.videos", value: "video", filter: "video" },
+  { labelKey: "files.other", value: "other", filter: "other" },
 ];
 
 const STORAGE_TOTAL_PLAN = 500 * 1_048_576; // 500 MB plan
@@ -41,6 +42,7 @@ function formatStorage(bytes: number): string {
 
 export default function FilesPage() {
   const { user } = useAuth();
+  const { t } = useT();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -77,7 +79,7 @@ export default function FilesPage() {
         });
         const json = await result.json();
         if (!result.ok || !json.storageId) {
-          throw new Error(json.errorMessage || "Upload failed");
+          throw new Error(json.errorMessage || t("files.uploadFailed"));
         }
         await createFileRecord({ token: (typeof window !== "undefined" ? localStorage.getItem("oookea_session") || "" : ""), 
           name: f.name,
@@ -96,7 +98,7 @@ export default function FilesPage() {
         }).catch(() => {});
       } catch (err) {
         console.error("Upload failed:", err);
-        setUploadError(err instanceof Error ? err.message : "Upload failed");
+        setUploadError(err instanceof Error ? err.message : t("files.uploadFailed"));
       } finally {
         setUploadingCount((n) => n - 1);
       }
@@ -125,7 +127,7 @@ export default function FilesPage() {
       url: f.storageId ? `/api/file/${f.storageId}` : "/files/mock",
       thumbnail: undefined,
       uploadedAt: new Date(f.createdAt).toISOString(),
-      uploadedBy: user?.name || "Unknown",
+      uploadedBy: user?.name || t("files.unknownUploader"),
       projectSlug: undefined,
       mimeType: f.mimeType,
     })) ?? []),
@@ -172,9 +174,9 @@ export default function FilesPage() {
         <div className="space-y-6">
           {/* Header */}
           <div>
-            <h1 className="text-2xl font-bold text-foreground">File Vault</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t("files.title")}</h1>
             <p className="mt-1 text-muted-foreground">
-              Manage and download all your project files and assets.
+              {t("files.subtitle")}
             </p>
           </div>
 
@@ -186,9 +188,12 @@ export default function FilesPage() {
                   <HardDrive className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground">Storage</p>
+                  <p className="text-sm font-medium text-foreground">{t("files.storage")}</p>
                   <p className="text-xs text-muted-foreground">
-                    {formatStorage(totalBytes)} of {formatStorage(STORAGE_TOTAL_PLAN)} used
+                    {t("files.storageUsed", {
+                      used: formatStorage(totalBytes),
+                      total: formatStorage(STORAGE_TOTAL_PLAN),
+                    })}
                   </p>
                 </div>
               </div>
@@ -201,12 +206,12 @@ export default function FilesPage() {
           {uploadingCount > 0 && (
             <div className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              Uploading {uploadingCount} file{uploadingCount > 1 ? "s" : ""}…
+              {t("files.uploadingFiles", { count: uploadingCount, s: uploadingCount > 1 ? "s" : "" })}
             </div>
           )}
           {uploadError && (
             <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
-              Upload failed: {uploadError}
+              {t("files.uploadFailedWithError", { error: uploadError })}
             </div>
           )}
 
@@ -223,7 +228,7 @@ export default function FilesPage() {
                     value={tab.value}
                     className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm"
                   >
-                    {tab.label}
+                    {t(tab.labelKey)}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -233,7 +238,7 @@ export default function FilesPage() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search files…"
+                  placeholder={t("files.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-64 pl-9 border-border bg-card"
@@ -262,8 +267,8 @@ export default function FilesPage() {
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
                 <Search className="h-8 w-8 text-muted-foreground" />
               </div>
-              <p className="text-lg font-medium text-foreground">No files found</p>
-              <p className="mt-1 text-sm text-muted-foreground">Try adjusting your search or filters.</p>
+              <p className="text-lg font-medium text-foreground">{t("files.noFiles")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("files.noFilesHint")}</p>
             </div>
           ) : viewMode === "grid" ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useTheme } from "@/lib/theme";
+import { useT } from "@/lib/i18n";
 import {
   X,
   Play,
@@ -47,6 +48,7 @@ const DEFAULT_VIDEOS: VaultVideo[] = [
 
 /** Full-screen YouTube player overlay */
 function YouTubePlayer({ videoId, onClose }: { videoId: string; onClose: () => void }) {
+  const { t } = useT();
   return (
     <div
       className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
@@ -60,7 +62,7 @@ function YouTubePlayer({ videoId, onClose }: { videoId: string; onClose: () => v
           onClick={onClose}
           className="absolute -top-10 right-0 text-white/70 hover:text-white transition-colors flex items-center gap-1 text-sm"
         >
-          <X className="h-5 w-5" /> Close
+          <X className="h-5 w-5" /> {t("shell.common.close")}
         </button>
         <iframe
           src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
@@ -75,6 +77,7 @@ function YouTubePlayer({ videoId, onClose }: { videoId: string; onClose: () => v
 
 /** Video Library modal — grid of thumbnails */
 function VideoLibraryModal({ videos, onClose }: { videos: VaultVideo[]; onClose: () => void }) {
+  const { t } = useT();
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
   return (
@@ -104,14 +107,14 @@ function VideoLibraryModal({ videos, onClose }: { videos: VaultVideo[]; onClose:
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
             <div className="absolute bottom-4 left-6">
               <Video className="h-8 w-8 text-red-500 mb-2" />
-              <h2 className="text-xl md:text-2xl font-bold text-white">Video Library</h2>
-              <p className="text-sm text-white/70">{videos.length} brand videos</p>
+              <h2 className="text-xl md:text-2xl font-bold text-white">{t("modules.videoLibrary")}</h2>
+              <p className="text-sm text-white/70">{t("modules.brandVideosCount", { count: videos.length })}</p>
             </div>
           </div>
 
           <div className="p-6 md:p-10">
             <p className="text-sm md:text-base vault-text-muted mb-6">
-              Click any video to watch. Full screen playback with controls.
+              {t("modules.videoLibraryHint")}
             </p>
 
             {/* Thumbnail Grid */}
@@ -150,6 +153,7 @@ function VideoLibraryModal({ videos, onClose }: { videos: VaultVideo[]; onClose:
 
 /** Photo Library modal */
 function PhotoLibraryModal({ url, onClose }: { url?: string; onClose: () => void }) {
+  const { t } = useT();
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
@@ -169,20 +173,20 @@ function PhotoLibraryModal({ url, onClose }: { url?: string; onClose: () => void
         <div className="h-40 md:h-52 relative overflow-hidden">
           <img
             src="/vault/youtube-preview.jpg"
-            alt="Photo Library"
+            alt={t("modules.photoLibrary")}
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
           <div className="absolute bottom-4 left-6">
             <ImageIcon className="h-8 w-8 text-blue-400 mb-2" />
-            <h2 className="text-xl md:text-2xl font-bold text-white">Photo Library</h2>
-            <p className="text-sm text-white/70">Shared Album Collection</p>
+            <h2 className="text-xl md:text-2xl font-bold text-white">{t("modules.photoLibrary")}</h2>
+            <p className="text-sm text-white/70">{t("modules.sharedAlbumCollection")}</p>
           </div>
         </div>
 
         <div className="p-6 md:p-10">
           <p className="text-sm vault-text-muted mb-8 max-w-2xl">
-            Browse and download approved lifestyle, product, and event photography. Assets are organized by campaign and tagged for easy searchability across your teams.
+            {t("modules.photoLibraryDesc")}
           </p>
 
           {url ? (
@@ -193,10 +197,10 @@ function PhotoLibraryModal({ url, onClose }: { url?: string; onClose: () => void
               className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-6 py-3 rounded-lg transition-colors"
             >
               <ExternalLink className="h-4 w-4" />
-              Browse Gallery
+              {t("modules.browseGallery")}
             </a>
           ) : (
-            <p className="text-sm vault-text-muted">Gallery link coming soon.</p>
+            <p className="text-sm vault-text-muted">{t("modules.galleryComingSoon")}</p>
           )}
         </div>
       </div>
@@ -224,6 +228,7 @@ function WebAppModal({
   icon: React.ElementType;
   onClose: () => void;
 }) {
+  const { t } = useT();
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
@@ -263,7 +268,7 @@ function WebAppModal({
             className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium px-6 py-3 rounded-lg transition-colors"
           >
             <ExternalLink className="h-4 w-4" />
-            Launch {title}
+            {t("modules.launch", { title })}
           </a>
         </div>
       </div>
@@ -279,6 +284,7 @@ type ModalType = "video" | "photo" | "catalogue" | "marketing" | null;
 
 export function VaultDashboard({ config }: { config?: VaultConfig }) {
   const { theme } = useTheme();
+  const { t } = useT();
   const isDark = theme === "dark";
   const [activeModal, setActiveModal] = useState<ModalType>(null);
 
@@ -298,10 +304,10 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
             INERYS
           </p>
           <h1 className={`text-2xl md:text-4xl font-bold tracking-tight ${isDark ? "text-white" : "text-gray-900"}`}>
-            Your Latest Project
+            {t("modules.yourLatestProject")}
           </h1>
           <p className={`mt-2 text-sm md:text-lg max-w-2xl ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-            Access all digital deliverables, brand assets, and marketing analytics curated for you.
+            {t("modules.vaultSubtitle")}
           </p>
         </div>
 
@@ -319,7 +325,7 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
             <div className="h-40 md:h-56 relative overflow-hidden">
               <img
                 src={`https://img.youtube.com/vi/${videos[0]?.id}/maxresdefault.jpg`}
-                alt="Video Library"
+                alt={t("modules.videoLibrary")}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -334,8 +340,8 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
               <div className="absolute bottom-0 left-0 right-0 p-4">
                 <div className="flex items-end justify-between">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">Video Library</h2>
-                    <p className="text-sm text-white/70">{videos.length} brand videos</p>
+                    <h2 className="text-lg font-semibold text-white">{t("modules.videoLibrary")}</h2>
+                    <p className="text-sm text-white/70">{t("modules.brandVideosCount", { count: videos.length })}</p>
                   </div>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-1 rounded bg-red-500/20 text-red-300 border border-red-500/30 backdrop-blur-sm">
                     YouTube
@@ -357,7 +363,7 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
             <div className="h-40 md:h-56 relative overflow-hidden">
               <img
                 src="/vault/youtube-preview.jpg"
-                alt="Photo Library"
+                alt={t("modules.photoLibrary")}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -365,8 +371,8 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
               <div className="absolute bottom-0 left-0 right-0 p-4">
                 <div className="flex items-end justify-between">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">Photo Library</h2>
-                    <p className="text-sm text-white/70">Shared Album</p>
+                    <h2 className="text-lg font-semibold text-white">{t("modules.photoLibrary")}</h2>
+                    <p className="text-sm text-white/70">{t("modules.sharedAlbum")}</p>
                   </div>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-1 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 backdrop-blur-sm">
                     Google Photos
@@ -388,7 +394,7 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
             <div className="h-40 md:h-56 relative overflow-hidden">
               <img
                 src="/vault/catalogue-preview.jpg"
-                alt="Nomenclature Catalogue"
+                alt={t("modules.nomenclatureCatalogue")}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -396,11 +402,11 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
               <div className="absolute bottom-0 left-0 right-0 p-4">
                 <div className="flex items-end justify-between">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">Nomenclature</h2>
-                    <p className="text-sm text-white/70">Online Catalogue</p>
+                    <h2 className="text-lg font-semibold text-white">{t("modules.nomenclature")}</h2>
+                    <p className="text-sm text-white/70">{t("modules.onlineCatalogue")}</p>
                   </div>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 backdrop-blur-sm">
-                    Web App
+                    {t("modules.webApp")}
                   </span>
                 </div>
               </div>
@@ -419,7 +425,7 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
             <div className="h-40 md:h-56 relative overflow-hidden">
               <img
                 src="/vault/marketing-preview.jpg"
-                alt="Marketing Dashboard"
+                alt={t("modules.marketingDashboard")}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -427,11 +433,11 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
               <div className="absolute bottom-0 left-0 right-0 p-4">
                 <div className="flex items-end justify-between">
                   <div>
-                    <h2 className="text-lg font-semibold text-white">Marketing & Agentic Workflow</h2>
-                    <p className="text-sm text-white/70">Research · Campaigns · Email · Prospects</p>
+                    <h2 className="text-lg font-semibold text-white">{t("modules.marketingAgentic")}</h2>
+                    <p className="text-sm text-white/70">{t("modules.marketingTagline")}</p>
                   </div>
                   <span className="text-[10px] uppercase tracking-wider px-2 py-1 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 backdrop-blur-sm">
-                    Analytics
+                    {t("modules.analyticsBadge")}
                   </span>
                 </div>
               </div>
@@ -449,9 +455,9 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
       )}
       {activeModal === "catalogue" && (
         <WebAppModal
-          title="Nomenclature Catalogue"
-          subtitle="Your comprehensive digital product taxonomy and specs."
-          description="Access the live, up-to-date database of product names, technical specifications, and internal identifiers. This web app ensures consistency across all technical documentation and marketing materials."
+          title={t("modules.nomenclatureCatalogue")}
+          subtitle={t("modules.catalogueSubtitle")}
+          description={t("modules.catalogueDesc")}
           url={catalogueUrl}
           previewImage="/vault/catalogue-preview.jpg"
           accentColor="text-purple-400"
@@ -461,9 +467,9 @@ export function VaultDashboard({ config }: { config?: VaultConfig }) {
       )}
       {activeModal === "marketing" && (
         <WebAppModal
-          title="Marketing Dashboard & Agentic Workflow"
-          subtitle="AI-powered outbound sales engine with autonomous research, campaigns, and prospect tracking."
-          description="More than a dashboard — this is a full agentic workflow that automates your entire outbound pipeline. The AI agent autonomously researches target companies via web search, scrapes and qualifies leads, launches multi-step email campaigns, tracks opens/clicks/replies, and generates creative assets. Currently tracking 60+ companies across multiple campaigns with a 72.7% average open rate. The system works 24/7 — you queue a research task, the agent handles the rest."
+          title={t("modules.marketingTitle")}
+          subtitle={t("modules.marketingSubtitle")}
+          description={t("modules.marketingDesc")}
           url={marketingUrl}
           previewImage="/vault/marketing-preview.jpg"
           accentColor="text-teal-400"

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT, type TKey } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { InvoiceStatusBadge } from "@/components/invoices/status-badge";
 import { Button } from "@/components/ui/button";
@@ -23,18 +24,18 @@ import { Id } from "../../../convex/_generated/dataModel";
 import { CurrencySwitch, FxNote, convertAmount, useDisplayCurrency, useFxQuote } from "@/components/invoices/currency";
 
 // Draft is an internal state — only admins get that filter.
-const CLIENT_FILTERS: { label: string; value: string }[] = [
-  { label: "All", value: "all" },
-  { label: "Awaiting payment", value: "sent" },
-  { label: "Paid", value: "paid" },
-  { label: "Overdue", value: "overdue" },
+const CLIENT_FILTERS: { labelKey: TKey; value: string }[] = [
+  { labelKey: "shell.common.all", value: "all" },
+  { labelKey: "invoices.awaitingPayment", value: "sent" },
+  { labelKey: "shell.common.paid", value: "paid" },
+  { labelKey: "shell.common.overdue", value: "overdue" },
 ];
-const ADMIN_FILTERS: { label: string; value: string }[] = [
-  { label: "All", value: "all" },
-  { label: "Draft", value: "draft" },
-  { label: "Sent", value: "sent" },
-  { label: "Paid", value: "paid" },
-  { label: "Overdue", value: "overdue" },
+const ADMIN_FILTERS: { labelKey: TKey; value: string }[] = [
+  { labelKey: "shell.common.all", value: "all" },
+  { labelKey: "shell.common.draft", value: "draft" },
+  { labelKey: "shell.common.sent", value: "sent" },
+  { labelKey: "shell.common.paid", value: "paid" },
+  { labelKey: "shell.common.overdue", value: "overdue" },
 ];
 
 function formatCurrency(amount: number, currency = "USD"): string {
@@ -44,16 +45,9 @@ function formatCurrency(amount: number, currency = "USD"): string {
   }).format(amount);
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 export default function InvoicesPage() {
   const { user } = useAuth();
+  const { t, formatDate } = useT();
   const isAdmin = user?.role === "admin";
   const statusFilters = isAdmin ? ADMIN_FILTERS : CLIENT_FILTERS;
   const [search, setSearch] = useState("");
@@ -93,9 +87,9 @@ export default function InvoicesPage() {
           {/* Header */}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Invoices</h1>
+              <h1 className="text-2xl font-bold text-foreground">{t("invoices.title")}</h1>
               <p className="mt-1 text-muted-foreground">
-                View and manage your invoices and payment history.
+                {t("invoices.subtitle")}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -103,7 +97,7 @@ export default function InvoicesPage() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search invoices…"
+                  placeholder={t("invoices.searchPlaceholder")}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-9 w-64 pl-9 border-border bg-card"
@@ -123,7 +117,7 @@ export default function InvoicesPage() {
                   value={s.value}
                   className="data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-sm"
                 >
-                  {s.label}
+                  {t(s.labelKey)}
                   <span className="ml-1.5 text-xs text-muted-foreground">
                     {statusCounts[s.value] ?? 0}
                   </span>
@@ -145,9 +139,9 @@ export default function InvoicesPage() {
               <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-muted">
                 <FileText className="h-8 w-8 text-muted-foreground" />
               </div>
-              <p className="text-lg font-medium text-foreground">No invoices found</p>
+              <p className="text-lg font-medium text-foreground">{t("invoices.emptyTitle")}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Try adjusting your search or filters.
+                {t("invoices.emptyBody")}
               </p>
             </div>
           ) : invoices !== undefined ? (
@@ -156,22 +150,22 @@ export default function InvoicesPage() {
                 <TableHeader>
                   <TableRow className="border-b border-border hover:bg-transparent">
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Invoice #
+                      {t("invoices.colInvoiceNumber")}
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Issue Date
+                      {t("invoices.colIssueDate")}
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Due Date
+                      {t("shell.common.dueDate")}
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Amount
+                      {t("shell.common.amount")}
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Status
+                      {t("shell.common.status")}
                     </TableHead>
                     <TableHead className="text-xs font-semibold uppercase tracking-wider text-muted-foreground text-right">
-                      Actions
+                      {t("shell.common.actions")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -217,7 +211,7 @@ export default function InvoicesPage() {
                             className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-primary hover:text-primary hover:bg-primary/5 transition-colors"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            View
+                            {t("shell.common.view")}
                           </a>
                           {invoice.pdfUrl && (
                             <Button

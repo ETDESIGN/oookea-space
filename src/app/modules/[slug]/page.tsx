@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/lib/auth";
 import { useAuth } from "@/lib/auth";
+import { useT, type TKey } from "@/lib/i18n";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ChevronRight, ExternalLink, Loader2 } from "lucide-react";
@@ -32,10 +33,17 @@ const statusStyles: Record<ModuleStatus, string> = {
   "Coming Soon": "bg-slate-50 text-slate-500 border border-slate-200",
 };
 
+const statusLabels: Record<ModuleStatus, TKey> = {
+  Active: "modules.statusActive",
+  Beta: "modules.statusBeta",
+  "Coming Soon": "modules.statusComingSoon",
+};
+
 export default function ModuleDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { t } = useT();
   const slug = params.slug;
 
   const modules = useQuery(
@@ -62,9 +70,9 @@ export default function ModuleDetailPage() {
       <ProtectedRoute>
         <AppLayout>
           <div className="flex flex-col items-center justify-center py-20">
-            <p className="text-lg font-medium text-foreground">Module not found</p>
+            <p className="text-lg font-medium text-foreground">{t("modules.notFound")}</p>
             <Link href="/modules" className="mt-2 text-sm text-primary hover:underline">
-              Back to Modules
+              {t("modules.backToModules")}
             </Link>
           </div>
         </AppLayout>
@@ -90,7 +98,7 @@ export default function ModuleDetailPage() {
               href="/modules"
               className="transition-colors hover:text-primary"
             >
-              Modules
+              {t("modules.title")}
             </Link>
             <ChevronRight className="h-4 w-4" />
             <span className="font-medium text-foreground">{mod.title}</span>
@@ -120,7 +128,7 @@ export default function ModuleDetailPage() {
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusStyles[status]}`}
                         >
-                          {status}
+                          {t(statusLabels[status])}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-muted-foreground">
@@ -135,7 +143,7 @@ export default function ModuleDetailPage() {
                     onClick={() => router.push("/modules")}
                   >
                     <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Modules
+                    {t("modules.backToModules")}
                   </Button>
                 </div>
 
@@ -152,13 +160,13 @@ export default function ModuleDetailPage() {
                   <div className="flex items-center gap-2">
                     <ExternalLink className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm font-medium text-foreground">
-                      Module Workspace
+                      {t("modules.workspace")}
                     </span>
                   </div>
                   <span className="text-xs text-muted-foreground">
                     {status === "Coming Soon"
-                      ? "Not available yet"
-                      : "Embedded view"}
+                      ? t("modules.notAvailableYet")
+                      : t("modules.embeddedView")}
                   </span>
                 </div>
                 <div className="flex h-[480px] items-center justify-center bg-background">
@@ -178,10 +186,10 @@ export default function ModuleDetailPage() {
                         {accent.icon}
                       </div>
                       <p className="text-sm font-medium text-muted-foreground">
-                        This module doesn&apos;t have an embedded interface yet
+                        {t("modules.noEmbed")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Contact your administrator to set up the {mod.title} workspace.
+                        {t("modules.contactAdmin", { title: mod.title })}
                       </p>
                     </div>
                   )}

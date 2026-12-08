@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw, TrendingUp, Users, Eye, ShoppingBag, DollarSign } from "lucide-react";
+import { useT, LOCALE_META } from "@/lib/i18n";
 
 export interface GaSiteConfig {
   label: string;
@@ -35,12 +36,6 @@ interface Report {
 
 const RANGES = [7, 28, 90] as const;
 
-function fmtDate(yyyymmdd: string): string {
-  const m = Number(yyyymmdd.slice(4, 6)), d = Number(yyyymmdd.slice(6, 8));
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${d} ${names[m - 1]}`;
-}
-
 function fmtNum(n: number): string {
   return n.toLocaleString("en-HK");
 }
@@ -61,6 +56,7 @@ function AreaChart({
   labels: string[];
   height?: number;
 }) {
+  const { t } = useT();
   const W = 720, H = height, PL = 8, PR = 8, PT = 12, PB = 22;
   const n = Math.max(labels.length, 2);
   const max = Math.max(1, ...series.flatMap((s) => s.points));
@@ -68,9 +64,9 @@ function AreaChart({
   const y = (v: number) => PT + (1 - v / max) * (H - PT - PB);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Traffic chart">
-      {[0.25, 0.5, 0.75, 1].map((t) => (
-        <line key={t} x1={PL} x2={W - PR} y1={y(max * t)} y2={y(max * t)} stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray={t === 1 ? "0" : "3 4"} />
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={t("modules.trafficChartLabel")}>
+      {[0.25, 0.5, 0.75, 1].map((tick) => (
+        <line key={tick} x1={PL} x2={W - PR} y1={y(max * tick)} y2={y(max * tick)} stroke="currentColor" className="text-border" strokeWidth="1" strokeDasharray={tick === 1 ? "0" : "3 4"} />
       ))}
       {series.map((s) => {
         const pts = s.points.map((v, i) => `${x(i)},${y(v)}`).join(" ");
@@ -130,6 +126,7 @@ function Kpi({ icon: Icon, label, value, sub }: { icon: any; label: string; valu
 }
 
 export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig; title?: string } & Record<string, unknown> }) {
+  const { t, locale } = useT();
   const sites: GaSiteConfig[] = (mod.config?.sites ?? []).filter(Boolean);
   const [activeSite, setActiveSite] = useState(0);
   const [days, setDays] = useState<number>(28);
@@ -139,6 +136,33 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
 
   const site = sites[Math.min(activeSite, sites.length - 1)];
   const accent = site?.accent || "var(--primary)";
+
+  // Locale-aware chart axis labels for GA "YYYYMMDD" dates (UTC-pinned so no
+  // timezone shifts the day).
+  const chartDateFmt = useMemo(
+    () =>
+      new Intl.DateTimeFormat(LOCALE_META[locale].intl, {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      }),
+    [locale]
+  );
+  const chartLabels = useMemo(
+    () =>
+      (report?.daily ?? []).map((d) =>
+        chartDateFmt.format(
+          new Date(
+            Date.UTC(
+              Number(d.date.slice(0, 4)),
+              Number(d.date.slice(4, 6)) - 1,
+              Number(d.date.slice(6, 8))
+            )
+          )
+        )
+      ),
+    [report, chartDateFmt]
+  );
 
   const load = useCallback(async () => {
     if (!site) return;
@@ -179,7 +203,7 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
   if (!sites.length) {
     return (
       <div className="rounded-xl border border-border bg-card p-10 text-center text-muted-foreground">
-        No sites configured for this module yet.
+        {t("modules.noSites")}
       </div>
     );
   }
@@ -188,7 +212,7 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
     <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
       {/* Left rail — sites (the client's websites, step-by-step) */}
       <aside className="space-y-2">
-        <p className="px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Websites</p>
+        <p className="px-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("modules.websites")}</p>
         {sites.map((s, i) => (
           <button
             key={s.property}
@@ -204,7 +228,7 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
           </button>
         ))}
         <div className="rounded-lg border border-dashed border-border px-3.5 py-3 text-xs text-muted-foreground">
-          More tools are added here step by step — ask Oookea.
+          {t("modules.moreToolsHint")}
         </div>
       </aside>
 
@@ -213,7 +237,7 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-foreground">{site.label}</h1>
-            <p className="text-sm text-muted-foreground">Live analytics — visitors, traffic and sales</p>
+            <p className="text-sm text-muted-foreground">{t("modules.liveAnalytics")}</p>
           </div>
           <div className="flex items-center gap-2">
             <div className="flex rounded-lg border border-border bg-card p-0.5">
@@ -225,7 +249,7 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
                     days === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {r}d
+                  {t("modules.daysShort", { n: r })}
                 </button>
               ))}
             </div>
@@ -233,7 +257,7 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
               onClick={load}
               disabled={loading}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
-              aria-label="Refresh"
+              aria-label={t("modules.refresh")}
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             </button>
@@ -246,28 +270,28 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
           </div>
         ) : error ? (
           <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
-            Couldn&apos;t load analytics: {error}
+            {t("modules.analyticsError", { error })}
           </div>
         ) : report ? (
           <>
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
-              <Kpi icon={Users} label="Visitors" value={fmtNum(totals.users)} sub="unique users" />
-              <Kpi icon={TrendingUp} label="Sessions" value={fmtNum(totals.sessions)} sub={`last ${report.days} days`} />
-              <Kpi icon={Eye} label="Page views" value={fmtNum(totals.views)} />
-              <Kpi icon={ShoppingBag} label="Orders" value={fmtNum(totals.purchases)} sub="completed checkouts" />
-              <Kpi icon={DollarSign} label="Revenue" value={fmtHkd(totals.revenue)} sub="excl. delivery fees" />
+              <Kpi icon={Users} label={t("modules.visitors")} value={fmtNum(totals.users)} sub={t("modules.uniqueUsers")} />
+              <Kpi icon={TrendingUp} label={t("modules.sessions")} value={fmtNum(totals.sessions)} sub={t("modules.lastNDays", { n: report.days })} />
+              <Kpi icon={Eye} label={t("modules.pageViews")} value={fmtNum(totals.views)} />
+              <Kpi icon={ShoppingBag} label={t("modules.orders")} value={fmtNum(totals.purchases)} sub={t("modules.completedCheckouts")} />
+              <Kpi icon={DollarSign} label={t("modules.revenue")} value={fmtHkd(totals.revenue)} sub={t("modules.exclDelivery")} />
             </div>
 
             <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
               <div className="mb-3 flex items-center gap-4">
-                <h2 className="text-sm font-semibold text-foreground">Traffic</h2>
+                <h2 className="text-sm font-semibold text-foreground">{t("modules.traffic")}</h2>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />Sessions</span>
-                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-muted-foreground/60" />Page views</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: accent }} />{t("modules.sessions")}</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-muted-foreground/60" />{t("modules.pageViews")}</span>
                 </div>
               </div>
               <AreaChart
-                labels={report.daily.map((d) => fmtDate(d.date))}
+                labels={chartLabels}
                 series={[
                   { name: "views", color: "var(--muted-foreground)", points: report.daily.map((d) => d.views) },
                   { name: "sessions", color: accent, points: report.daily.map((d) => d.sessions) },
@@ -277,22 +301,22 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
 
             <div className="grid gap-5 lg:grid-cols-3">
               <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="mb-3 text-sm font-semibold text-foreground">Countries</h2>
+                <h2 className="mb-3 text-sm font-semibold text-foreground">{t("modules.countries")}</h2>
                 <BarList rows={(report.countries ?? []).map((c) => ({ label: c.country, value: c.users }))} accent={accent} />
               </div>
               <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="mb-3 text-sm font-semibold text-foreground">Operating systems</h2>
+                <h2 className="mb-3 text-sm font-semibold text-foreground">{t("modules.operatingSystems")}</h2>
                 <BarList rows={(report.os ?? []).map((o) => ({ label: o.os, value: o.sessions }))} accent={accent} />
               </div>
               <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="mb-3 text-sm font-semibold text-foreground">Browsers</h2>
+                <h2 className="mb-3 text-sm font-semibold text-foreground">{t("modules.browsers")}</h2>
                 <BarList rows={(report.browsers ?? []).map((b) => ({ label: b.browser, value: b.sessions }))} accent={accent} />
               </div>
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
               <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-                <h2 className="mb-3 text-sm font-semibold text-foreground">Top pages</h2>
+                <h2 className="mb-3 text-sm font-semibold text-foreground">{t("modules.topPages")}</h2>
                 <table className="w-full text-sm">
                   <tbody>
                     {report.pages.map((p) => (
@@ -306,11 +330,11 @@ export function GaDashboard({ module: mod }: { module: { config?: GaModuleConfig
               </div>
               <div className="space-y-5">
                 <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-                  <h2 className="mb-3 text-sm font-semibold text-foreground">Where visitors come from</h2>
+                  <h2 className="mb-3 text-sm font-semibold text-foreground">{t("modules.whereVisitorsComeFrom")}</h2>
                   <BarList rows={report.channels.map((c) => ({ label: c.channel, value: c.sessions }))} accent={accent} />
                 </div>
                 <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-                  <h2 className="mb-3 text-sm font-semibold text-foreground">Devices</h2>
+                  <h2 className="mb-3 text-sm font-semibold text-foreground">{t("modules.devices")}</h2>
                   <BarList rows={report.devices.map((d) => ({ label: d.device, value: d.sessions }))} accent={accent} />
                 </div>
               </div>

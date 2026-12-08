@@ -15,6 +15,7 @@ import {
   QrCode,
   Smartphone,
 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import type { FxQuote } from "@/components/invoices/currency";
 import {
   buildEpcQrPayload,
@@ -40,6 +41,7 @@ function CopyRow({
   mono?: boolean;
   copyValue?: string;
 }) {
+  const { t } = useT();
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
     try {
@@ -68,17 +70,17 @@ function CopyRow({
         type="button"
         onClick={handleCopy}
         className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        aria-label={`Copy ${label}`}
+        aria-label={t("invoices.copyFieldAria", { field: label })}
       >
         {copied ? (
           <>
             <Check className="h-3.5 w-3.5 text-[#22C55E]" />
-            <span className="text-[#22C55E]">Copied</span>
+            <span className="text-[#22C55E]">{t("shell.common.copied")}</span>
           </>
         ) : (
           <>
             <Copy className="h-3.5 w-3.5" />
-            <span>Copy</span>
+            <span>{t("shell.common.copy")}</span>
           </>
         )}
       </button>
@@ -133,6 +135,7 @@ export function InvoicePaymentPanel({
   displayCurrency: string;
   fx: FxQuote;
 }) {
+  const { t } = useT();
   const channels = useMemo(() => getEnabledChannels(settings), [settings]);
   const sortedChannels = useMemo(
     () => sortChannelsForCurrency(channels, displayCurrency),
@@ -228,12 +231,12 @@ export function InvoicePaymentPanel({
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-5">
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Banknote className="h-4 w-4 text-primary" />
-            How to pay this invoice
+            {t("invoices.howToPay")}
           </p>
           <div className="mt-3 space-y-2 text-sm">
-            {settings.accountName && <CopyRow label="Account name" value={settings.accountName} />}
-            {settings.bankName && <CopyRow label="Bank" value={settings.bankName} />}
-            {settings.accountNumber && <CopyRow label="Account / IBAN" value={settings.accountNumber} mono />}
+            {settings.accountName && <CopyRow label={t("invoices.accountName")} value={settings.accountName} />}
+            {settings.bankName && <CopyRow label={t("invoices.bank")} value={settings.bankName} />}
+            {settings.accountNumber && <CopyRow label={t("invoices.accountIban")} value={settings.accountNumber} mono />}
             {settings.swiftBic && <CopyRow label="SWIFT / BIC" value={settings.swiftBic} mono />}
           </div>
         </div>
@@ -286,20 +289,20 @@ Best regards,`
           <div>
             <p className="flex items-center gap-2 text-base font-semibold text-foreground">
               <Banknote className="h-4 w-4 text-primary" />
-              How to pay this invoice
+              {t("invoices.howToPay")}
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Choose your preferred payment rail below. Always include reference{" "}
+              {t("invoices.chooseRail")}{" "}
               <span className="font-mono font-semibold text-foreground">
-                Invoice {invoiceNumber}
+                {t("invoices.referenceValue", { number: invoiceNumber })}
               </span>
-              .
+              {t("invoices.referenceTail")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="rounded-lg border border-border bg-card px-3 py-1.5 text-right">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Amount to transfer ({channelCurrency})
+                {t("invoices.amountToTransfer", { currency: channelCurrency })}
               </p>
               <p className="text-sm font-bold text-primary">
                 {channelCurrency !== invoiceCurrency ? "≈ " : ""}
@@ -313,7 +316,7 @@ Best regards,`
         <div
           className="mt-4 flex flex-wrap gap-2"
           role="tablist"
-          aria-label="Payment methods"
+          aria-label={t("invoices.ariaPaymentMethods")}
         >
           {channels.map((ch) => {
             const isSelected = active?.id === ch.id;
@@ -334,7 +337,10 @@ Best regards,`
                 {channelIcon(ch.kind)}
                 <span>{shortTabLabel(ch)}</span>
                 {isMatch && !isSelected && (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" title={`Supports ${displayCurrency}`} />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[#22C55E]"
+                    title={t("invoices.supportsCurrency", { currency: displayCurrency })}
+                  />
                 )}
               </button>
             );
@@ -361,12 +367,12 @@ Best regards,`
                 {copiedAll ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-[#22C55E]" />
-                    Copied all
+                    {t("invoices.copiedAll")}
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    Copy all details
+                    {t("invoices.copyAllDetails")}
                   </>
                 )}
               </Button>
@@ -383,7 +389,7 @@ Best regards,`
                 {active.kind === "wise" && active.payUrl && (
                   <div className="rounded-xl border border-primary/25 bg-primary/5 p-4">
                     <p className="text-xs text-muted-foreground">
-                      Fastest option for international transfers in EUR, USD, HKD, or CNY. Tap below to open Wise with our Wisetag, then paste the amount and reference.
+                      {t("invoices.wiseBlurb")}
                     </p>
                     <a
                       href={active.payUrl}
@@ -391,7 +397,7 @@ Best regards,`
                       rel="noopener noreferrer"
                       className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90 sm:w-auto"
                     >
-                      <span>Pay with Wise</span>
+                      <span>{t("invoices.payWithWise")}</span>
                       <ExternalLink className="h-4 w-4" />
                     </a>
                   </div>
@@ -400,27 +406,27 @@ Best regards,`
                 {/* Amount + Reference always one tap away */}
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <CopyRow
-                    label={`Amount (${channelCurrency})`}
+                    label={t("invoices.amountLabel", { currency: channelCurrency })}
                     value={formattedPayable}
                     copyValue={rawAmountCopy}
                     mono
                   />
                   <CopyRow
-                    label="Payment Reference"
-                    value={`Invoice ${invoiceNumber}`}
+                    label={t("invoices.paymentReference")}
+                    value={t("invoices.referenceValue", { number: invoiceNumber })}
                     mono
                   />
                 </div>
 
                 {active.accountName && (
                   <CopyRow
-                    label={active.kind === "china_bank" ? "Account Holder / 户名" : "Account Holder"}
+                    label={active.kind === "china_bank" ? t("invoices.accountHolderCn") : t("invoices.accountHolder")}
                     value={active.accountName}
                   />
                 )}
                 {active.bankName && (
                   <CopyRow
-                    label={active.kind === "china_bank" ? "Bank / 银行" : "Bank Name"}
+                    label={active.kind === "china_bank" ? t("invoices.bankCn") : t("invoices.bankNameLabel")}
                     value={
                       active.bankCode
                         ? `${active.bankName} (Bank Code: ${active.bankCode})`
@@ -431,7 +437,7 @@ Best regards,`
                 )}
                 {active.branchName && (
                   <CopyRow
-                    label={active.kind === "china_bank" ? "Branch / 开户行" : "Branch"}
+                    label={active.kind === "china_bank" ? t("invoices.branchCn") : t("invoices.branch")}
                     value={active.branchName}
                   />
                 )}
@@ -441,8 +447,8 @@ Best regards,`
                       active.kind === "sepa"
                         ? "IBAN"
                         : active.kind === "china_bank"
-                        ? "Card / Account Number / 卡号"
-                        : "Account Number"
+                        ? t("invoices.cardNumberCn")
+                        : t("invoices.accountNumber")
                     }
                     value={active.accountNumber}
                     copyValue={active.accountNumber.replace(/\s+/g, "")}
@@ -454,14 +460,14 @@ Best regards,`
                     <CopyRow label="SWIFT / BIC" value={active.swiftBic} mono />
                   )}
                   {active.branchCode && (
-                    <CopyRow label="Branch Code" value={active.branchCode} mono />
+                    <CopyRow label={t("invoices.branchCode")} value={active.branchCode} mono />
                   )}
                   {active.cnapsCode && (
-                    <CopyRow label="CNAPS / 联行号" value={active.cnapsCode} mono />
+                    <CopyRow label={t("invoices.cnapsLabel")} value={active.cnapsCode} mono />
                   )}
                   {active.payHandle && (
                     <CopyRow
-                      label={active.kind === "wechat" ? "WeChat Account / 收款人" : "Wisetag"}
+                      label={active.kind === "wechat" ? t("invoices.wechatAccountCn") : "Wisetag"}
                       value={active.payHandle}
                       mono={active.kind === "wise"}
                     />
@@ -469,7 +475,7 @@ Best regards,`
                 </div>
                 {active.branchAddress && (
                   <CopyRow
-                    label={active.kind === "china_bank" ? "Branch Address / 网点地址" : "Bank Address"}
+                    label={active.kind === "china_bank" ? t("invoices.branchAddressCn") : t("invoices.branchAddress")}
                     value={active.branchAddress}
                   />
                 )}
@@ -500,22 +506,22 @@ Best regards,`
                         ? "SEPA EPC QR"
                         : active.kind === "wechat"
                         ? "微信支付 · WeChat Pay"
-                        : "Scan to Pay (Wise)"}
+                        : t("invoices.scanToPayWise")}
                     </span>
                   </div>
                   <div className="my-3 rounded-lg bg-white p-2 shadow-sm ring-1 ring-black/5">
                     <img
                       src={qrDataUrl}
-                      alt={`${active.title} QR code`}
+                      alt={t("invoices.qrAlt", { channel: active.title })}
                       className="h-40 w-40 object-contain"
                     />
                   </div>
                   <p className="text-[11px] leading-snug text-muted-foreground">
                     {active.kind === "sepa"
-                      ? "Scan in Belfius, KBC, ING, Revolut, N26 or any EU banking app — pre-fills IBAN, amount & reference."
+                      ? t("invoices.qrSepaHint")
                       : active.kind === "wechat"
-                      ? "Scan in WeChat (or save image to Photos and scan from album). Enter the exact CNY amount & invoice #. "
-                      : "Scan with your phone camera or Wise app to open @etiennenicolasba1."}
+                      ? t("invoices.qrWechatHint")
+                      : t("invoices.qrWiseHint", { handle: "@etiennenicolasba1" })}
                   </p>
                   <Button
                     type="button"
@@ -525,7 +531,7 @@ Best regards,`
                     className="mt-3 h-7 w-full gap-1.5 border-border text-xs"
                   >
                     <Download className="h-3 w-3" />
-                    Save QR Image
+                    {t("invoices.saveQr")}
                   </Button>
                 </div>
               )}
@@ -537,11 +543,13 @@ Best regards,`
         <div className="mt-4 flex flex-col gap-2.5 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-xs leading-relaxed text-muted-foreground">
             {settings.instructions ||
-              "Please include the invoice number as your transfer reference so we can match your payment immediately."}
+              t("invoices.defaultInstructions")}
             {channelCurrency !== invoiceCurrency && (
               <span className="block text-[11px] text-muted-foreground/90">
-                Converted from {invoiceCurrency} at Oookea&apos;s protected FX rate (+
-                {Math.round((fx?.margin ?? 0.03) * 100)}% FX margin).
+                {t("invoices.fxConvertedNote", {
+                  from: invoiceCurrency,
+                  margin: Math.round((fx?.margin ?? 0.03) * 100),
+                })}
               </span>
             )}
           </div>
@@ -550,7 +558,7 @@ Best regards,`
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
           >
             <Mail className="h-3.5 w-3.5 text-primary" />
-            Paid already? Notify {sender.contactEmail}
+            {t("invoices.paidNotify", { email: sender.contactEmail })}
           </a>
         </div>
       </div>
