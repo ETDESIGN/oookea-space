@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { OOOKEA_OUTLINE } from "@/lib/oookea-outline";
 
 type Stage = "noise" | "logo" | "form" | "o";
 
@@ -103,9 +104,13 @@ export function LatentBloom({ brandLogo, brandColor }: { brandLogo?: string | nu
     addEventListener("pointerleave", onLeave);
 
     // ── shape targets (u in [0,1)) ──
+    // the Oookea mark outline (ring + tail), arc-length sampled so particles spread evenly
+    const N_OUT = OOOKEA_OUTLINE.length / 2;
     const shapeO = (u: number, wobble = 0): [number, number] => {
-      const R = Math.min(W, H) * (0.24 + wobble), a = u * 2 * Math.PI;
-      return [W / 2 + R * Math.cos(a), H / 2 + R * Math.sin(a)];
+      const i = (Math.floor(u * N_OUT) % N_OUT) * 2;
+      const k = Math.min(W, H) * 0.6 * (1 + wobble * 2);
+      const x = OOOKEA_OUTLINE[i] ?? 500, y = OOOKEA_OUTLINE[i + 1] ?? 500;
+      return [W / 2 + (x / 1000 - 0.5) * k, H / 2 + (y / 1000 - 0.5) * k];
     };
     const shapeRidge = (u: number): [number, number] => {
       const w = Math.min(W, H) * 0.62, h = Math.min(W, H) * 0.17;

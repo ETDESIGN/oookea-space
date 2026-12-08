@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { useT, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   Bell,
@@ -16,10 +17,8 @@ import {
   Moon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { Id } from "../../../convex/_generated/dataModel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,8 +27,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/lib/theme";
+import { LanguageSwitcherIcon } from "@/components/layout/language-switcher";
 import {
   CommandDialog,
   CommandEmpty,
@@ -43,20 +42,21 @@ interface HeaderProps {
   onMobileMenuToggle: () => void;
 }
 
-const searchPages = [
-  { label: "Dashboard", href: "/dashboard" },
-  { label: "Deliverables", href: "/deliverables" },
-  { label: "Projects", href: "/projects" },
-  { label: "Invoices", href: "/invoices" },
-  { label: "File Vault", href: "/files" },
-  { label: "Messages", href: "/messages" },
-  { label: "Modules", href: "/modules" },
-  { label: "Settings", href: "/settings" },
+const searchPages: { labelKey: TKey; href: string }[] = [
+  { labelKey: "shell.nav.dashboard", href: "/dashboard" },
+  { labelKey: "shell.nav.deliverables", href: "/deliverables" },
+  { labelKey: "shell.nav.projects", href: "/projects" },
+  { labelKey: "shell.nav.invoices", href: "/invoices" },
+  { labelKey: "shell.nav.fileVault", href: "/files" },
+  { labelKey: "shell.nav.messages", href: "/messages" },
+  { labelKey: "shell.nav.modules", href: "/modules" },
+  { labelKey: "shell.nav.settings", href: "/settings" },
 ];
 
 export function Header({ onMobileMenuToggle }: HeaderProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { t } = useT();
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const isAdmin = user?.role === "admin";
@@ -114,15 +114,18 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
             className="hidden sm:flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card"
           >
             <Search className="h-4 w-4" />
-            <span>Search…</span>
+            <span>{t("shell.header.search")}</span>
             <kbd className="ml-4 hidden rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground lg:inline">
               <span className="text-xs">⌘</span> K
             </kbd>
           </button>
         </div>
 
-        {/* Right: Notifications + Avatar */}
+        {/* Right: Language + Dark mode + Notifications + Avatar */}
         <div className="flex items-center gap-2">
+          {/* Language switcher */}
+          <LanguageSwitcherIcon />
+
           {/* Dark mode toggle */}
           <Button
             variant="ghost"
@@ -137,7 +140,7 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
           <DropdownMenu>
             <DropdownMenuTrigger
               className="relative inline-flex shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              aria-label="Notifications"
+              aria-label={t("shell.header.notifications")}
             >
               <Bell className="h-5 w-5" />
               {notifCount > 0 && (
@@ -148,20 +151,20 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-80 p-0">
               <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                <p className="text-sm font-semibold text-foreground">Notifications</p>
+                <p className="text-sm font-semibold text-foreground">{t("shell.header.notifications")}</p>
                 {notifCount > 0 && (
                   <button
                     className="text-xs font-medium text-primary hover:underline"
                     onClick={() => markAllRead({ token: sessionToken })}
                   >
-                    Mark all read
+                    {t("shell.header.markAllRead")}
                   </button>
                 )}
               </div>
               <div className="max-h-80 overflow-y-auto">
                 {(notifications ?? []).length === 0 ? (
                   <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                    You&apos;re all caught up 🎉
+                    {t("shell.header.allCaughtUp")}
                   </p>
                 ) : (
                   (notifications ?? []).map((n) => (
@@ -199,38 +202,38 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
             <DropdownMenuTrigger className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted outline-none">
               <Avatar className="h-8 w-8">
                 {user?.avatar && (
-                  <AvatarImage src={user.avatar} alt={user.name || "Profile"} className="object-cover" />
+                  <AvatarImage src={user.avatar} alt={user.name || t("shell.header.profile")} className="object-cover" />
                 )}
                 <AvatarFallback className="bg-primary text-xs font-bold text-white">
                   {initials}
                 </AvatarFallback>
               </Avatar>
               <span className="hidden text-sm font-medium text-foreground md:block">
-                {user?.name || "User"}
+                {user?.name || t("shell.header.user")}
               </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <div className="flex items-center gap-2 px-2 py-1.5">
                 <div className="flex flex-col">
-                  <p className="text-sm font-medium">{user?.name || "User"}</p>
+                  <p className="text-sm font-medium">{user?.name || t("shell.header.user")}</p>
                   <p className="text-xs text-muted-foreground">
-                    {user?.email || "user@example.com"}
+                    {user?.email || ""}
                   </p>
                 </div>
               </div>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <User className="mr-2 h-4 w-4" />
-                Profile
+                {t("shell.header.profile")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/settings")}>
                 <Settings className="mr-2 h-4 w-4" />
-                Settings
+                {t("shell.header.settings")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={logout} className="text-destructive">
                 <LogOut className="mr-2 h-4 w-4" />
-                Sign Out
+                {t("shell.header.signOut")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -239,10 +242,10 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
 
       {/* Federated ⌘K */}
       <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
-        <CommandInput placeholder="Search projects, invoices, pages…" />
+        <CommandInput placeholder={t("shell.header.searchPlaceholder")} />
         <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-          <CommandGroup heading="Projects">
+          <CommandEmpty>{t("shell.header.noResults")}</CommandEmpty>
+          <CommandGroup heading={t("shell.header.groupProjects")}>
             {(searchProjects ?? []).slice(0, 6).map((proj: any) => (
               <CommandItem
                 key={proj._id}
@@ -258,7 +261,7 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
               </CommandItem>
             ))}
           </CommandGroup>
-          <CommandGroup heading="Invoices">
+          <CommandGroup heading={t("shell.header.groupInvoices")}>
             {(searchInvoices ?? []).slice(0, 5).map((inv: any) => (
               <CommandItem
                 key={inv._id}
@@ -274,18 +277,18 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
               </CommandItem>
             ))}
           </CommandGroup>
-          <CommandGroup heading="Pages">
+          <CommandGroup heading={t("shell.header.groupPages")}>
             {searchPages.map((page) => (
               <CommandItem
                 key={page.href}
-                value={`page ${page.label}`}
+                value={`page ${page.href}`}
                 onSelect={() => {
                   router.push(page.href);
                   setSearchOpen(false);
                 }}
               >
                 <Command className="mr-2 h-4 w-4" />
-                {page.label}
+                {t(page.labelKey)}
               </CommandItem>
             ))}
           </CommandGroup>

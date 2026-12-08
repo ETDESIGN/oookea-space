@@ -8,6 +8,7 @@ import { api } from "../../../convex/_generated/api";
 import { EmptyState } from "@/components/studio/illustrations";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { OookeaMark } from "@/components/brand/oookea-mark";
 
 /**
  * Case Studies — editorial archive of completed work.
@@ -88,7 +89,7 @@ export default function CaseStudiesPage() {
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center">
-                            <span className="font-display text-6xl font-black text-white/15">O</span>
+                            <OookeaMark className="h-24 w-auto text-white/15" />
                           </div>
                         )}
                         <span className="absolute left-4 top-4 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-foreground backdrop-blur">

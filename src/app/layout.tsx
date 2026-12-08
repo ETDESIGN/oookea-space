@@ -8,6 +8,7 @@ import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/ui/toast";
 import { ServiceWorkerRegister } from "@/components/studio/sw-register";
 import { ThemeProvider } from "@/lib/theme";
+import { LocaleProvider } from "@/lib/i18n";
 
 const inter = Inter({
   variable: "--font-sans",
@@ -46,7 +47,9 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${grotesk.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <ThemeProvider>
-          <ToastProvider><AuthProvider>{children}</AuthProvider></ToastProvider>
+          <LocaleProvider>
+            <ToastProvider><AuthProvider>{children}</AuthProvider></ToastProvider>
+          </LocaleProvider>
         </ThemeProvider>
         <ServiceWorkerRegister />
       </body>

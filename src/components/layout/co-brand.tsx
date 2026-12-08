@@ -4,6 +4,7 @@ import { useAuth } from "@/lib/auth";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { cn } from "@/lib/utils";
+import { OookeaMark } from "@/components/brand/oookea-mark";
 
 /**
  * CoBrandLockup — the signature brand moment of Oookea Space.
@@ -114,7 +115,7 @@ export function CoBrandLockup({ size = "md", tone = "light", className }: CoBran
             "shadow-[0_2px_12px_-2px_rgba(99,102,241,0.5)]"
           )}
         >
-          <span className="font-black text-white">O</span>
+          <OookeaMark className="h-[62%] w-auto text-white" />
         </div>
         <div className="hidden flex-col leading-none sm:flex">
           <span className={cn(nameSize, "font-bold tracking-tight", textPrimary)}>

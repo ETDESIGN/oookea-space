@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { OookeaMark } from "@/components/brand/oookea-mark";
 
 /**
  * SidebarBrand — the co-branded lockup optimized for the dark sidebar.
@@ -30,7 +31,7 @@ export function SidebarBrand({ isAdmin, collapsed }: { isAdmin: boolean; collaps
       {collapsed ? (
         /* Collapsed: just the OookeA monogram */
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#6366F1] to-[#4F46E5]">
-          <span className="text-lg font-black text-white">O</span>
+          <OookeaMark className="h-[62%] w-auto text-white" />
         </div>
       ) : (
         <>
@@ -56,7 +57,7 @@ export function SidebarBrand({ isAdmin, collapsed }: { isAdmin: boolean; collaps
 
           {/* OookeA monogram */}
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-[0_2px_10px_-2px_rgba(99,102,241,0.6)]">
-            <span className="text-lg font-black text-white">O</span>
+            <OookeaMark className="h-[62%] w-auto text-white" />
           </div>
 
           <div className="flex flex-col">

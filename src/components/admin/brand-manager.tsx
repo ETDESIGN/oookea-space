@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Palette, Upload, Check } from "lucide-react";
 import { Id } from "../../../convex/_generated/dataModel";
+import { OookeaMark } from "@/components/brand/oookea-mark";
 
 /**
  * BrandManager — admin sets the client's co-branding: logo URL + accent color.
@@ -67,7 +68,7 @@ export function BrandManager({ clientId }: { clientId: string }) {
         <span className="text-xs font-light text-muted-foreground">×</span>
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5]">
-            <span className="text-sm font-black text-white">O</span>
+            <OookeaMark className="h-[62%] w-auto text-white" />
           </div>
           <div className="flex flex-col leading-none">
             <span className="text-sm font-bold tracking-tight">Oookea</span>

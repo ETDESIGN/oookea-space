@@ -3,17 +3,21 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Palette, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { LatentBloom } from "@/components/latent-bloom";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
+import { OookeaMark } from "@/components/brand/oookea-mark";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -35,7 +39,7 @@ export default function LoginPage() {
     try {
       const result = await login(email, password);
       if (result && result.success === false) {
-        setError(result.error || "Invalid email or password");
+        setError(result.error || t("login.errorInvalid"));
         setLoading(false);
         return;
       }
@@ -50,13 +54,17 @@ export default function LoginPage() {
       router.push(safeNext);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Invalid email or password"
+        err instanceof Error ? err.message : t("login.errorInvalid")
       );
     } finally {
       setLoading(false);
     }
   };
 
+  // Render "Please contact your administrator at {email} to reset…"
+  // with the email as a live mailto link inside the translated sentence.
+  const forgotHint = t("login.forgotHint", { email: "etiawork@gmail.com" });
+  const forgotParts = forgotHint.split("etiawork@gmail.com");
 
   return (
     <div className="flex min-h-screen bg-[#0A0A0B]">
@@ -67,6 +75,11 @@ export default function LoginPage() {
 
       {/* ── Right: form ── */}
       <div className="relative flex w-full items-center justify-center px-4 lg:w-1/2">
+        {/* Language switcher — top-right, on the dark surface */}
+        <div className="absolute right-4 top-4 z-10">
+          <LanguageSwitcher onDark />
+        </div>
+
         {/* Login Card */}
         <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#131315]/90 p-8 shadow-2xl shadow-black/50 backdrop-blur-xl">
           {/* Brand — co-branded lockup (updates live as the email is typed) */}
@@ -83,7 +96,7 @@ export default function LoginPage() {
                 <span className="text-xs font-light text-zinc-400">×</span>
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-[0_2px_12px_-2px_rgba(99,102,241,0.5)]">
-                    <span className="text-sm font-black text-white">O</span>
+                    <OookeaMark className="h-[62%] w-auto text-white" />
                   </div>
                   <div className="flex flex-col leading-none">
                     <span className="text-sm font-bold tracking-tight text-zinc-100">Oookea</span>
@@ -94,7 +107,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-lg shadow-[#6366F1]/30">
-                  <span className="text-2xl font-black text-white">O</span>
+                  <OookeaMark className="h-[62%] w-auto text-white" />
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
                   Oookea
@@ -117,7 +130,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm font-medium text-zinc-100">
-                Email address
+                {t("login.emailLabel")}
               </Label>
               <Input
                 id="email"
@@ -133,7 +146,7 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <Label htmlFor="password" className="text-sm font-medium text-zinc-100">
-                Password
+                {t("login.passwordLabel")}
               </Label>
               <div className="relative">
                 <Input
@@ -166,20 +179,28 @@ export default function LoginPage() {
                   type="checkbox"
                   className="h-4 w-4 rounded border-white/10 text-[#6366F1] focus:ring-[#6366F1]"
                 />
-                Remember me
+                {t("login.rememberMe")}
               </label>
               <button
                 type="button"
                 className="text-sm font-medium text-[#6366F1] hover:text-[#4F46E5]"
                 onClick={() => setShowForgotPw(!showForgotPw)}
               >
-                Forgot password?
+                {t("login.forgot")}
               </button>
             </div>
 
             {showForgotPw && (
               <div className="rounded-lg border border-blue-900/60 bg-blue-950/40 px-4 py-3 text-sm text-blue-300">
-                Please contact your administrator at <a href="mailto:etiawork@gmail.com" className="font-medium underline">etiawork@gmail.com</a> to reset your password.
+                {forgotParts.length === 2 ? (
+                  <>
+                    {forgotParts[0]}
+                    <a href="mailto:etiawork@gmail.com" className="font-medium underline">etiawork@gmail.com</a>
+                    {forgotParts[1]}
+                  </>
+                ) : (
+                  forgotHint
+                )}
               </div>
             )}
 
@@ -191,10 +212,10 @@ export default function LoginPage() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in…
+                  {t("login.signingIn")}
                 </>
               ) : (
-                "Sign In"
+                t("login.signIn")
               )}
             </Button>
           </form>
@@ -202,7 +223,7 @@ export default function LoginPage() {
 
         {/* Footer — pinned bottom-right of the screen */}
         <p className="absolute bottom-5 right-6 text-xs text-zinc-500">
-          © {new Date().getFullYear()} Oookea Digital Atelier. All rights reserved.
+          {t("login.footer", { year: new Date().getFullYear() })}
         </p>
       </div>
     </div>

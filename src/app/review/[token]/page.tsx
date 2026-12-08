@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Lock, Loader2, CheckCircle2, XCircle, Clock, MessageSquareWarning } from "lucide-react";
+import { OookeaMark } from "@/components/brand/oookea-mark";
 
 /**
  * Public review page — /review/[token]
@@ -49,7 +50,7 @@ export default function ReviewPage({ params }: { params: Promise<{ token: string
         {/* Lockup: Oookea mark always present */}
         <div className="mb-6 flex items-center justify-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#6366F1] to-[#4F46E5] shadow-[0_2px_12px_-2px_rgba(99,102,241,0.5)]">
-            <span className="text-lg font-black text-white">O</span>
+            <OookeaMark className="h-[62%] w-auto text-white" />
           </div>
           <div className="flex flex-col leading-none">
             <span className="text-lg font-bold tracking-tight text-[#0F172A]">Oookea</span>

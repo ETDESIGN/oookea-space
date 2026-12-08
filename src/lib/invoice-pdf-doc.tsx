@@ -7,7 +7,10 @@ import {
   Link,
   StyleSheet,
   Font,
+  Svg,
+  Path,
 } from "@react-pdf/renderer";
+import { OOOKEA_MARK_PATH, OOOKEA_MARK_VIEWBOX } from "@/lib/oookea-mark";
 import {
   formatMoney,
   getEnabledChannels,
@@ -172,11 +175,8 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 8,
     backgroundColor: PRIMARY,
-    color: "#FFFFFF",
-    fontSize: 16,
-    textAlign: "center",
-    paddingTop: 8,
-    fontFamily: "Helvetica-Bold",
+    justifyContent: "center",
+    alignItems: "center",
   },
   brandInfo: {
     marginLeft: 10,
@@ -530,7 +530,9 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
         <View style={styles.headerRow}>
           <View style={styles.brandCol}>
             <View style={styles.brandIcon}>
-              <Text>O</Text>
+              <Svg width="24" height="24" viewBox={OOOKEA_MARK_VIEWBOX}>
+                <Path d={OOOKEA_MARK_PATH} fill="#FFFFFF" fillRule="evenodd" />
+              </Svg>
             </View>
             <View style={styles.brandInfo}>
               <Text style={styles.brandName}>{pdfSafeText(sender.companyName)}</Text>

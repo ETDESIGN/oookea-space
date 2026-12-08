@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { useT, type TKey } from "@/lib/i18n";
 import { SidebarBrand } from "@/components/layout/sidebar-brand";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -21,7 +22,6 @@ import {
   ChevronLeft,
   LogOut,
   X,
-  Palette,
   Users,
   HardDrive,
   ArrowLeft,
@@ -34,38 +34,43 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
 
-const clientNavItems = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Deliverables", href: "/deliverables", icon: Package },
-  { label: "Projects", href: "/projects", icon: FolderKanban },
-  { label: "Case Studies", href: "/case-studies", icon: BookOpen },
-  { label: "Brand Kit", href: "/brand-kit", icon: SwatchBook },
-  { label: "Invoices", href: "/invoices", icon: FileText },
-  { label: "File Vault", href: "/files", icon: FileIcon },
-  { label: "Messages", href: "/messages", icon: MessageSquare },
-  { label: "Modules", href: "/modules", icon: Blocks },
+interface NavItem {
+  labelKey: TKey;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const clientNavItems: NavItem[] = [
+  { labelKey: "shell.nav.dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { labelKey: "shell.nav.deliverables", href: "/deliverables", icon: Package },
+  { labelKey: "shell.nav.projects", href: "/projects", icon: FolderKanban },
+  { labelKey: "shell.nav.caseStudies", href: "/case-studies", icon: BookOpen },
+  { labelKey: "shell.nav.brandKit", href: "/brand-kit", icon: SwatchBook },
+  { labelKey: "shell.nav.invoices", href: "/invoices", icon: FileText },
+  { labelKey: "shell.nav.fileVault", href: "/files", icon: FileIcon },
+  { labelKey: "shell.nav.messages", href: "/messages", icon: MessageSquare },
+  { labelKey: "shell.nav.modules", href: "/modules", icon: Blocks },
 ];
 
-const adminNavItems = [
-  { label: "Mission Control", href: "/admin/mission-control", icon: Gauge },
-  { label: "Fleet", href: "/admin/mission-control/fleet", icon: LayoutGrid },
-  { label: "Commitments", href: "/admin/mission-control/commitments", icon: ListChecks },
-  { label: "Value Reports", href: "/admin/reports", icon: FileHeart },
-  { label: "Incidents", href: "/admin/incidents", icon: Siren },
-  { label: "Admin Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "Analytics", href: "/admin/analytics", icon: TrendingUp },
-  { label: "Clients", href: "/admin/clients", icon: Users },
-  { label: "All Projects", href: "/admin/projects", icon: FolderKanban },
-  { label: "All Invoices", href: "/admin/invoices", icon: FileText },
-  { label: "File Manager", href: "/admin/uploads", icon: HardDrive },
-  { label: "Messages", href: "/admin/messages", icon: MessageSquare },
-  { label: "Back to Portal", href: "/dashboard", icon: ArrowLeft },
+const adminNavItems: NavItem[] = [
+  { labelKey: "shell.nav.admin.missionControl", href: "/admin/mission-control", icon: Gauge },
+  { labelKey: "shell.nav.admin.fleet", href: "/admin/mission-control/fleet", icon: LayoutGrid },
+  { labelKey: "shell.nav.admin.commitments", href: "/admin/mission-control/commitments", icon: ListChecks },
+  { labelKey: "shell.nav.admin.valueReports", href: "/admin/reports", icon: FileHeart },
+  { labelKey: "shell.nav.admin.incidents", href: "/admin/incidents", icon: Siren },
+  { labelKey: "shell.nav.admin.adminDashboard", href: "/admin", icon: LayoutDashboard },
+  { labelKey: "shell.nav.admin.analytics", href: "/admin/analytics", icon: TrendingUp },
+  { labelKey: "shell.nav.admin.clients", href: "/admin/clients", icon: Users },
+  { labelKey: "shell.nav.admin.allProjects", href: "/admin/projects", icon: FolderKanban },
+  { labelKey: "shell.nav.admin.allInvoices", href: "/admin/invoices", icon: FileText },
+  { labelKey: "shell.nav.admin.fileManager", href: "/admin/uploads", icon: HardDrive },
+  { labelKey: "shell.nav.admin.messages", href: "/admin/messages", icon: MessageSquare },
+  { labelKey: "shell.nav.admin.backToPortal", href: "/dashboard", icon: ArrowLeft },
 ];
 
-const bottomItems = [
-  { label: "Settings", href: "/settings", icon: Settings },
+const bottomItems: NavItem[] = [
+  { labelKey: "shell.nav.settings", href: "/settings", icon: Settings },
 ];
 
 interface SidebarProps {
@@ -83,6 +88,7 @@ export function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { t } = useT();
   const isAdmin = user?.role === "admin";
 
   const initials = user?.name
@@ -93,6 +99,27 @@ export function Sidebar({
         .toUpperCase()
         .slice(0, 2)
     : "U";
+
+  const renderNavItems = (items: NavItem[], exact = false) =>
+    items.map((item) => {
+      const isActive = exact ? pathname === item.href : pathname.startsWith(item.href);
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          onClick={onMobileClose}
+          className={cn(
+            "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
+            isActive
+              ? "bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/25"
+              : "text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
+          )}
+        >
+          <item.icon className={cn("h-5 w-5 shrink-0", isActive ? "text-white" : "text-[#64748B] group-hover:text-white")} />
+          {!collapsed && <span>{t(item.labelKey)}</span>}
+        </Link>
+      );
+    });
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-[#0F172A]">
@@ -115,51 +142,15 @@ export function Sidebar({
       <Separator className="bg-[#1E293B]" />
 
       {/* Nav */}
-      <nav className="flex-1 space-y-1 px-3 py-4">
-        {(isAdmin ? adminNavItems : clientNavItems).map((item) => {
-          const isActive = pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onMobileClose}
-              className={cn(
-                "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
-                isActive
-                  ? "bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/25"
-                  : "text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
-              )}
-            >
-              <item.icon className={cn("h-5 w-5 shrink-0", isActive ? "text-white" : "text-[#64748B] group-hover:text-white")} />
-              {!collapsed && <span>{item.label}</span>}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {renderNavItems(isAdmin ? adminNavItems : clientNavItems)}
       </nav>
 
       <Separator className="bg-[#1E293B]" />
 
       {/* Bottom nav */}
       <div className="space-y-1 px-3 py-4">
-        {bottomItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onMobileClose}
-              className={cn(
-                "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
-                isActive
-                  ? "bg-[#6366F1] text-white"
-                  : "text-[#94A3B8] hover:bg-[#1E293B] hover:text-white"
-              )}
-            >
-              <item.icon className="h-5 w-5 shrink-0 text-[#64748B] group-hover:text-white" />
-              {!collapsed && <span>{item.label}</span>}
-            </Link>
-          );
-        })}
+        {renderNavItems(bottomItems, true)}
       </div>
 
       {/* User section */}
@@ -168,7 +159,7 @@ export function Sidebar({
           <Avatar className="h-8 w-8 shrink-0">
             <AvatarImage
               src={user?.avatar}
-              alt={user?.name || "User"}
+              alt={user?.name || t("shell.header.user")}
               className="object-cover"
             />
             <AvatarFallback className="bg-[#6366F1] text-xs font-bold text-white">
@@ -179,7 +170,7 @@ export function Sidebar({
             <div className="flex flex-1 items-center justify-between min-w-0">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-white">
-                  {user?.name || "User"}
+                  {user?.name || t("shell.header.user")}
                 </p>
                 <p className="truncate text-xs text-[#64748B]">
                   {user?.email || ""}
@@ -188,6 +179,7 @@ export function Sidebar({
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label={t("shell.header.signOut")}
                 className="h-7 w-7 text-[#64748B] hover:text-white shrink-0"
                 onClick={logout}
               >
