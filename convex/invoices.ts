@@ -310,7 +310,6 @@ export const getPublicInvoice = q({
             contactName: client.contactName,
             billingAddress: client.billingAddress,
             phone: client.phone,
-            taxId: client.taxId,
             website: client.website,
           }
         : null,

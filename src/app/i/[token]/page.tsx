@@ -112,7 +112,6 @@ export default function PublicInvoicePage({
           clientContact={client?.contactName}
           clientAddress={client?.billingAddress}
           clientPhone={client?.phone}
-          clientTaxId={client?.taxId}
           clientWebsite={client?.website}
           items={invoice.items}
           subtotal={invoice.subtotal}
@@ -302,7 +301,6 @@ export default function PublicInvoicePage({
                     const rows = [
                       { label: "Email", value: client?.email },
                       { label: "Phone", value: client?.phone },
-                      { label: "Reg.", value: client?.taxId },
                       { label: "Web", value: client?.website },
                     ].filter((r) => Boolean(r.value));
                     return (

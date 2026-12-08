@@ -598,11 +598,6 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
           {props.clientPhone && (
             <Text style={styles.billToDetail}>{pdfSafeText(props.clientPhone)}</Text>
           )}
-          {props.clientTaxId && (
-            <Text style={styles.billToDetail}>
-              Reg. / Tax ID: {pdfSafeText(props.clientTaxId)}
-            </Text>
-          )}
           {props.clientWebsite && (
             <Text style={styles.billToDetail}>{props.clientWebsite}</Text>
           )}

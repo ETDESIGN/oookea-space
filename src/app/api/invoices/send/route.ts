@@ -178,7 +178,6 @@ export async function POST(req: NextRequest) {
       clientContact: client?.contactName,
       clientAddress: client?.billingAddress,
       clientPhone: client?.phone,
-      clientTaxId: client?.taxId,
       clientWebsite: client?.website,
       items: invoice.items,
       subtotal: invoice.subtotal,
