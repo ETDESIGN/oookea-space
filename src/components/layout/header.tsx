@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTheme } from "@/lib/theme";
-import { LanguageSwitcherIcon } from "@/components/layout/language-switcher";
+import { LanguageSwitcher } from "@/components/layout/language-switcher";
 import {
   CommandDialog,
   CommandEmpty,
@@ -124,7 +124,7 @@ export function Header({ onMobileMenuToggle }: HeaderProps) {
         {/* Right: Language + Dark mode + Notifications + Avatar */}
         <div className="flex items-center gap-2">
           {/* Language switcher */}
-          <LanguageSwitcherIcon />
+          <LanguageSwitcher />
 
           {/* Dark mode toggle */}
           <Button
