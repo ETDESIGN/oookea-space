@@ -101,7 +101,7 @@ function channelEmailBlock(
 
   const wiseBtn =
     ch.kind === "wise" && ch.payUrl
-      ? `<div style="margin-top:8px;"><a href="${esc(ch.payUrl)}" style="display:inline-block;background:#6366F1;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:600;padding:7px 14px;border-radius:6px;">Pay with Wise &rarr;</a></div>`
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px;border-collapse:separate;"><tr><td align="center" valign="middle" bgcolor="#4338CA" class="cta-cell" style="background-color:#4338CA;border-radius:6px;"><a href="${esc(ch.payUrl)}" class="cta-btn" style="display:inline-block;padding:8px 14px;background-color:#4338CA;font-size:12px;font-weight:700;line-height:1.2;color:#FFFFFF !important;text-decoration:none !important;border-radius:6px;white-space:nowrap;"><span style="color:#FFFFFF !important;text-decoration:none !important;"><font color="#FFFFFF">Pay with Wise &rarr;</font></span></a></td></tr></table>`
       : "";
 
   const qrHint =
@@ -172,7 +172,21 @@ export function buildInvoiceEmail(input: BuildInvoiceEmailInput): {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
   <title>${esc(subject)}</title>
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    a.cta-btn, a.cta-btn:link, a.cta-btn:visited, a.cta-btn:hover, a.cta-btn:active,
+    a.cta-btn span, a.cta-btn font {
+      color: #FFFFFF !important;
+      text-decoration: none !important;
+    }
+    @media (prefers-color-scheme: dark) {
+      .cta-cell, a.cta-btn { background-color: #4F46E5 !important; }
+      a.cta-btn, a.cta-btn span, a.cta-btn font { color: #FFFFFF !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:#F1F5F9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F1F5F9;padding:28px 12px;">
@@ -219,7 +233,15 @@ export function buildInvoiceEmail(input: BuildInvoiceEmailInput): {
                       <div style="font-size:12px;color:#64748B;margin-top:4px;">Issued ${esc(fmtDate(invoice.issueDate))} &middot; Due ${esc(fmtDate(invoice.dueDate))}</div>
                     </td>
                     <td align="right" valign="middle">
-                      <a href="${esc(publicUrl)}" style="display:inline-block;background:#6366F1;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 20px;border-radius:8px;">View &amp; Pay Invoice &rarr;</a>
+                      <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right" style="border-collapse:separate;">
+                        <tr>
+                          <td align="center" valign="middle" bgcolor="#4338CA" class="cta-cell" style="background-color:#4338CA;border-radius:8px;">
+                            <a href="${esc(publicUrl)}" class="cta-btn" style="display:inline-block;padding:13px 22px;background-color:#4338CA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;line-height:1.2;color:#FFFFFF !important;text-decoration:none !important;border-radius:8px;white-space:nowrap;">
+                              <span style="color:#FFFFFF !important;text-decoration:none !important;"><font color="#FFFFFF">View &amp; Pay Invoice &rarr;</font></span>
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
                     </td>
                   </tr>
                 </table>

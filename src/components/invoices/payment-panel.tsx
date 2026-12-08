@@ -106,9 +106,9 @@ function shortTabLabel(ch: PaymentChannel): string {
     case "sepa":
       return "EUR · SEPA";
     case "wise":
-      return "Wise Instant";
+      return "Wise Direct";
     case "bank":
-      return "HK / Intl Wire";
+      return "Hong Kong DBS";
     case "china_bank":
       return "CNY · ICBC";
     case "wechat":
@@ -315,7 +315,7 @@ Best regards,`
           role="tablist"
           aria-label="Payment methods"
         >
-          {sortedChannels.map((ch) => {
+          {channels.map((ch) => {
             const isSelected = active?.id === ch.id;
             const isMatch = ch.currencies.includes(displayCurrency.toUpperCase());
             return (

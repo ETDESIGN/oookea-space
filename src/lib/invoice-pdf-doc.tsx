@@ -91,9 +91,9 @@ function channelPdfLabel(ch: PaymentChannel): string {
     case "sepa":
       return "Europe (EUR) - Belfius Bank SEPA";
     case "wise":
-      return "Wise Instant Direct (EUR / HKD / USD / CNY)";
+      return "Wise Direct (EUR / HKD / USD / CNY)";
     case "bank":
-      return "Hong Kong & Intl Wire (DBS / Wise)";
+      return "Hong Kong DBS (FPS / SWIFT)";
     case "china_bank":
       return "Mainland China (CNY) - ICBC Dongguan";
     case "wechat":
@@ -773,15 +773,6 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                       </Text>
                     </View>
                   )}
-                  {qr?.wise && (
-                    <View style={styles.qrCard}>
-                      <Text style={styles.qrTitle}>Wise Instant Pay</Text>
-                      <Image src={qr.wise} style={styles.qrImage} />
-                      <Text style={styles.qrCaption}>
-                        @etiennenicolasba1 (Multi-currency)
-                      </Text>
-                    </View>
-                  )}
                   {qr?.wechat && (
                     <View style={styles.qrCard}>
                       <Text style={styles.qrTitle}>WeChat Pay (CNY)</Text>
@@ -789,7 +780,16 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                       <Text style={styles.qrCaption}>
                         {typeof qr.wechatAmountCny === "number"
                           ? `Scan in WeChat: ${formatMoney(qr.wechatAmountCny, "CNY")}`
-                          : "Scan in WeChat (Etia) "}
+                          : "Scan in WeChat (Etia)"}
+                      </Text>
+                    </View>
+                  )}
+                  {qr?.wise && (
+                    <View style={styles.qrCard}>
+                      <Text style={styles.qrTitle}>Wise Direct Pay</Text>
+                      <Image src={qr.wise} style={styles.qrImage} />
+                      <Text style={styles.qrCaption}>
+                        @etiennenicolasba1 (Multi-currency)
                       </Text>
                     </View>
                   )}

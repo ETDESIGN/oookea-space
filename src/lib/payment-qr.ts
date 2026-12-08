@@ -133,10 +133,10 @@ export function getEnabledChannels(settings?: PaymentSettingsDoc | null): Paymen
 }
 
 const KIND_PRIORITY: Record<string, PaymentChannelKind[]> = {
-  EUR: ["sepa", "wise", "bank", "china_bank", "wechat"],
-  HKD: ["bank", "wise", "sepa", "china_bank", "wechat"],
-  USD: ["wise", "bank", "sepa", "china_bank", "wechat"],
-  CNY: ["wechat", "china_bank", "wise", "bank", "sepa"],
+  EUR: ["sepa", "bank", "china_bank", "wechat", "wise"],
+  HKD: ["bank", "sepa", "china_bank", "wechat", "wise"],
+  USD: ["bank", "sepa", "china_bank", "wechat", "wise"],
+  CNY: ["china_bank", "wechat", "bank", "sepa", "wise"],
 };
 
 export function sortChannelsForCurrency(
@@ -144,7 +144,7 @@ export function sortChannelsForCurrency(
   currency: string
 ): PaymentChannel[] {
   const cur = currency.toUpperCase();
-  const order = KIND_PRIORITY[cur] ?? ["wise", "bank", "sepa", "china_bank", "wechat"];
+  const order = KIND_PRIORITY[cur] ?? ["bank", "sepa", "china_bank", "wechat", "wise"];
   return [...channels].sort((a, b) => {
     const aMatch = a.currencies.includes(cur) ? 0 : 1;
     const bMatch = b.currencies.includes(cur) ? 0 : 1;
