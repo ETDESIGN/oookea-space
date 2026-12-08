@@ -19,6 +19,8 @@ import {
   type PaymentChannel,
   type PaymentSettingsDoc,
 } from "@/lib/payment-qr";
+import { DEFAULT_LOCALE, isLocale, LOCALE_META, type Locale } from "@/lib/i18n/config";
+import { invoices as L } from "@/lib/i18n/namespaces/invoices";
 
 export interface InvoicePDFProps {
   invoiceNumber: string;
@@ -48,6 +50,8 @@ export interface InvoicePDFProps {
   paymentSettings?: PaymentSettingsDoc | null;
   qrCodes?: InvoicePdfQrSet;
   publicUrl?: string;
+  /** UI locale of the viewer — the PDF renders in this language (default "en"). */
+  locale?: string;
 }
 
 // Register Helvetica explicitly (built-in PDF core font, no external fetch)
@@ -59,6 +63,14 @@ Font.register({
   ],
 });
 
+// Noto Sans SC — CJK-capable font so Chinese PDFs render real glyphs.
+// Browser: fetched from /public/fonts (only when a Chinese PDF is rendered).
+// Node (tests / future server-side zh): resolved from the project root.
+const FONT_DIR =
+  typeof window === "undefined" ? "public/fonts" : `${window.location.origin}/fonts`;
+Font.register({ family: "NotoSansSC", src: `${FONT_DIR}/NotoSansSC-Regular.otf` });
+Font.register({ family: "NotoSansSC-Bold", src: `${FONT_DIR}/NotoSansSC-Bold.otf` });
+
 const PRIMARY = "#6366F1";
 const DARK = "#0F172A";
 const MEDIUM = "#475569";
@@ -66,436 +78,477 @@ const LIGHT = "#64748B";
 const BORDER = "#E2E8F0";
 const BG = "#F8FAFC";
 
+type PdfKey = keyof typeof L.en;
+
+/** Locale-aware lookup against the invoices namespace (English fallback). */
+function pdfT(locale: Locale, key: PdfKey, vars?: Record<string, string | number>): string {
+  const raw = (L[locale] as Record<string, string> | undefined)?.[key] ?? L.en[key];
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (match, name: string) =>
+    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
+  );
+}
+
 /**
- * Helvetica (PDF standard Type 1 font) only supports Latin-1 glyphs.
- * Strip non-Latin characters cleanly so PDF text never prints broken tofu glyphs.
+ * PDF-safe text. Helvetica (Latin-1) cannot render CJK, so Latin mode strips
+ * non-Latin characters cleanly. CJK mode (Noto Sans SC) keeps Chinese glyphs
+ * and only removes control characters / broken surrogates.
  */
-function pdfSafeText(input?: string | null): string {
+function pdfSafeText(input?: string | null, cjk = false): string {
   if (!input) return "";
-  // Replace em/en dashes and smart quotes with clean Latin equivalents
+  // Replace em/en dashes and smart quotes with clean equivalents
   const normalized = input
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
     .replace(/[\u2013\u2014]/g, "-")
-    .replace(/\u00B7/g, " - ")
+    .replace(/\u00B7/g, cjk ? "\u00B7" : " - ")
     .replace(/\u2248/g, "~");
-  // Remove CJK / non-Latin-1 code points and clean up empty parentheses
-  const cleaned = normalized
-    .replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "")
+  const cleaned = cjk
+    ? normalized.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFD]/g, "")
+    : normalized.replace(/[^\x09\x0A\x0D\x20-\xFF]/g, "");
+  return cleaned
     .replace(/\(\s*\)/g, "")
-    .replace(/\s{2,}/g, " ")
+    .replace(/[ \t]{2,}/g, " ")
     .replace(/\s+\n/g, "\n")
     .trim();
-  return cleaned;
 }
 
-function channelPdfLabel(ch: PaymentChannel): string {
+function formatDate(dateStr: string, locale: Locale): string {
+  return new Date(dateStr).toLocaleDateString(LOCALE_META[locale].intl, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function channelPdfLabel(ch: PaymentChannel, locale: Locale, cjk: boolean): string {
   switch (ch.kind) {
     case "sepa":
-      return "Europe (EUR) - Belfius Bank SEPA";
+      return pdfT(locale, "pdfRailSepa");
     case "wise":
-      return "Wise Direct (EUR / HKD / USD / CNY)";
+      return pdfT(locale, "pdfRailWise");
     case "bank":
-      return "Hong Kong DBS (FPS / SWIFT)";
+      return pdfT(locale, "pdfRailBank");
     case "china_bank":
-      return "Mainland China (CNY) - ICBC Dongguan";
+      return pdfT(locale, "pdfRailIcbc");
     case "wechat":
-      return "Mainland China (CNY) - WeChat Pay";
+      return pdfT(locale, "pdfRailWechat");
     default:
-      return pdfSafeText(ch.title) || "Payment Method";
+      return pdfSafeText(ch.title, cjk) || "Payment Method";
   }
 }
 
-function channelPdfLines(ch: PaymentChannel, invoiceNumber: string): string[] {
+function channelPdfLines(
+  ch: PaymentChannel,
+  invoiceNumber: string,
+  locale: Locale,
+  cjk: boolean
+): string[] {
+  const t = (key: PdfKey, vars?: Record<string, string | number>) => pdfT(locale, key, vars);
+  const safe = (s?: string | null) => pdfSafeText(s, cjk);
   const lines: string[] = [];
-  if (ch.accountName) lines.push(`Account Holder: ${pdfSafeText(ch.accountName)}`);
+  if (ch.accountName) lines.push(`${t("accountHolder")}: ${safe(ch.accountName)}`);
   if (ch.bankName) {
-    const bank = pdfSafeText(ch.bankName);
+    const bank = safe(ch.bankName);
     if (bank) {
-      lines.push(`Bank: ${bank}${ch.bankCode ? ` (Code: ${ch.bankCode})` : ""}`);
+      lines.push(
+        `${t("bank")}: ${bank}${ch.bankCode ? ` (${t("pdfBankCode")}: ${ch.bankCode})` : ""}`
+      );
     }
   }
   if (ch.branchName) {
-    const br = pdfSafeText(ch.branchName);
-    if (br) lines.push(`Branch: ${br}`);
+    const br = safe(ch.branchName);
+    if (br) lines.push(`${t("branch")}: ${br}`);
   }
   if (ch.accountNumber) {
-    const lbl = ch.kind === "sepa" ? "IBAN" : ch.kind === "china_bank" ? "Card / Account" : "Account No.";
+    const lbl =
+      ch.kind === "sepa"
+        ? "IBAN"
+        : ch.kind === "china_bank"
+          ? t("pdfCardAccount")
+          : t("pdfAccountNo");
     lines.push(`${lbl}: ${ch.accountNumber}`);
   }
   if (ch.swiftBic) {
     const extra: string[] = [`SWIFT/BIC: ${ch.swiftBic}`];
-    if (ch.branchCode) extra.push(`Branch Code: ${ch.branchCode}`);
+    if (ch.branchCode) extra.push(`${t("branchCode")}: ${ch.branchCode}`);
     if (ch.cnapsCode) extra.push(`CNAPS: ${ch.cnapsCode}`);
     lines.push(extra.join("  |  "));
   } else if (ch.cnapsCode) {
     lines.push(`CNAPS: ${ch.cnapsCode}`);
   }
   if (ch.branchAddress) {
-    const addr = pdfSafeText(ch.branchAddress);
-    if (addr) lines.push(`Address: ${addr}`);
+    const addr = safe(ch.branchAddress);
+    if (addr) lines.push(`${t("pdfAddress")}: ${addr}`);
   }
   if (ch.payHandle) {
-    lines.push(`${ch.kind === "wechat" ? "WeChat Recipient" : "Wisetag"}: ${pdfSafeText(ch.payHandle)}`);
+    lines.push(
+      `${ch.kind === "wechat" ? t("pdfWechatRecipient") : "Wisetag"}: ${safe(ch.payHandle)}`
+    );
   }
   if (ch.payUrl) {
-    lines.push(`Pay Link: ${ch.payUrl}`);
+    lines.push(`${t("payLink")}: ${ch.payUrl}`);
   }
-  if (ch.kind === "china_bank" && !pdfSafeText(ch.branchAddress)) {
-    lines.push("Branch Address: Zhanpeng Bldg, Yongning Rd, Zhangmutou, Dongguan");
+  if (ch.kind === "china_bank" && !safe(ch.branchAddress)) {
+    lines.push(t("pdfIcbcFallbackAddr"));
   }
   if (ch.kind === "sepa" || ch.kind === "bank" || ch.kind === "wise" || ch.kind === "china_bank") {
-    lines.push(`Reference: Invoice ${invoiceNumber}`);
+    lines.push(t("pdfReferenceLine", { number: invoiceNumber }));
   }
   return lines;
 }
 
-const styles = StyleSheet.create({
-  page: {
-    paddingTop: 38,
-    paddingBottom: 38,
-    paddingHorizontal: 42,
-    fontSize: 9.5,
-    fontFamily: "Helvetica",
-    color: DARK,
-    backgroundColor: "#FFFFFF",
-  },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 20,
-  },
-  brandCol: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  brandIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: PRIMARY,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  brandInfo: {
-    marginLeft: 10,
-    maxWidth: 250,
-  },
-  brandName: {
-    fontSize: 16,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-  },
-  brandTagline: {
-    fontSize: 8.5,
-    color: MEDIUM,
-    marginTop: 1,
-  },
-  brandContact: {
-    fontSize: 8,
-    color: LIGHT,
-    marginTop: 4,
-    lineHeight: 1.4,
-  },
-  invoiceMeta: {
-    alignItems: "flex-end",
-  },
-  invoiceTitle: {
-    fontSize: 22,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-  },
-  metaRow: {
-    flexDirection: "row",
-    gap: 5,
-    marginTop: 3,
-  },
-  metaLabel: {
-    fontSize: 8.5,
-    color: LIGHT,
-  },
-  metaValue: {
-    fontSize: 8.5,
-    color: DARK,
-    fontFamily: "Helvetica-Bold",
-  },
-  statusBadge: {
-    marginTop: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    fontSize: 7.5,
-    fontFamily: "Helvetica-Bold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: BORDER,
-    marginVertical: 14,
-  },
-  billToAddress: {
-    marginTop: 2,
-    lineHeight: 1.35,
-  },
-  billToBox: {
-    backgroundColor: BG,
-    border: "1 solid " + BORDER,
-    borderRadius: 6,
-    padding: 12,
-  },
-  billToLabel: {
-    fontSize: 7.5,
-    fontFamily: "Helvetica-Bold",
-    color: LIGHT,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 5,
-  },
-  billToName: {
-    fontSize: 11,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-  },
-  billToDetail: {
-    fontSize: 8.5,
-    color: MEDIUM,
-    marginTop: 2,
-  },
-  table: {
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: BORDER,
-    overflow: "hidden",
-  },
-  tableHeader: {
-    flexDirection: "row",
-    backgroundColor: BG,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-  },
-  tableHeaderCell: {
-    fontSize: 7.5,
-    fontFamily: "Helvetica-Bold",
-    color: MEDIUM,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  tableRow: {
-    flexDirection: "row",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  tableRowLast: {
-    flexDirection: "row",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-  },
-  tableCellMedium: {
-    fontSize: 9.5,
-    color: MEDIUM,
-  },
-  tableCellBold: {
-    fontSize: 9.5,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-  },
-  tableCellDetail: {
-    fontSize: 8,
-    color: MEDIUM,
-    marginTop: 1,
-    lineHeight: 1.25,
-  },
-  colDesc: { flex: 3 },
-  colQty: { flex: 0.8, textAlign: "center" },
-  colPrice: { flex: 1.4, textAlign: "right" },
-  colTotal: { flex: 1.4, textAlign: "right" },
-  totalsContainer: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 12,
-  },
-  totalsBox: {
-    width: 210,
-  },
-  totalsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 2.5,
-  },
-  totalsLabel: {
-    fontSize: 9.5,
-    color: MEDIUM,
-  },
-  totalsValue: {
-    fontSize: 9.5,
-    color: DARK,
-    fontFamily: "Helvetica-Bold",
-  },
-  grandTotalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingTop: 6,
-    marginTop: 4,
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-  },
-  grandTotalLabel: {
-    fontSize: 11,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-  },
-  grandTotalValue: {
-    fontSize: 13,
-    fontFamily: "Helvetica-Bold",
-    color: PRIMARY,
-  },
-  notesSection: {
-    marginTop: 2,
-  },
-  notesLabel: {
-    fontSize: 7.5,
-    fontFamily: "Helvetica-Bold",
-    color: LIGHT,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 4,
-  },
-  notesText: {
-    fontSize: 8.5,
-    color: MEDIUM,
-    lineHeight: 1.4,
-  },
-  // Payment Instructions section
-  payBox: {
-    backgroundColor: BG,
-    borderWidth: 1,
-    borderColor: "#C7D2FE",
-    borderRadius: 8,
-    padding: 12,
-  },
-  payHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  payHeading: {
-    fontSize: 10.5,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-  },
-  payRefBadge: {
-    fontSize: 8,
-    fontFamily: "Helvetica-Bold",
-    color: PRIMARY,
-  },
-  payIntro: {
-    fontSize: 8,
-    color: MEDIUM,
-    marginBottom: 8,
-    lineHeight: 1.35,
-  },
-  channelGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  channelCard: {
-    width: "48.5%",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 6,
-    padding: 8,
-  },
-  channelTitle: {
-    fontSize: 8.5,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-    marginBottom: 3,
-  },
-  channelLine: {
-    fontSize: 7.5,
-    color: MEDIUM,
-    lineHeight: 1.38,
-  },
-  qrRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-  },
-  qrCard: {
-    flex: 1,
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 6,
-    padding: 8,
-  },
-  qrImage: {
-    width: 76,
-    height: 76,
-    marginVertical: 4,
-  },
-  qrTitle: {
-    fontSize: 8,
-    fontFamily: "Helvetica-Bold",
-    color: DARK,
-    textAlign: "center",
-  },
-  qrCaption: {
-    fontSize: 7,
-    color: LIGHT,
-    textAlign: "center",
-    lineHeight: 1.25,
-  },
-  onlineLinkRow: {
-    marginTop: 8,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  onlineLinkText: {
-    fontSize: 7.5,
-    color: MEDIUM,
-  },
-  onlineLinkUrl: {
-    fontSize: 7.5,
-    color: PRIMARY,
-    textDecoration: "underline",
-  },
-  footer: {
-    marginTop: 4,
-    alignItems: "center",
-  },
-  footerText: {
-    fontSize: 9,
-    color: LIGHT,
-  },
-  footerEmail: {
-    fontSize: 8,
-    color: LIGHT,
-    marginTop: 3,
-  },
-});
+type FontPair = { base: string; bold: string };
+const LATIN_FONTS: FontPair = { base: "Helvetica", bold: "Helvetica-Bold" };
+const CJK_FONTS: FontPair = { base: "NotoSansSC", bold: "NotoSansSC-Bold" };
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
+function buildStyles(f: FontPair) {
+  return StyleSheet.create({
+    page: {
+      paddingTop: 38,
+      paddingBottom: 38,
+      paddingHorizontal: 42,
+      fontSize: 9.5,
+      fontFamily: f.base,
+      color: DARK,
+      backgroundColor: "#FFFFFF",
+    },
+    headerRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      marginBottom: 20,
+    },
+    brandCol: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+    },
+    brandIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 8,
+      backgroundColor: PRIMARY,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    brandInfo: {
+      marginLeft: 10,
+      maxWidth: 250,
+    },
+    brandName: {
+      fontSize: 16,
+      fontFamily: f.bold,
+      color: DARK,
+    },
+    brandTagline: {
+      fontSize: 8.5,
+      color: MEDIUM,
+      marginTop: 1,
+    },
+    brandContact: {
+      fontSize: 8,
+      color: LIGHT,
+      marginTop: 4,
+      lineHeight: 1.4,
+    },
+    invoiceMeta: {
+      alignItems: "flex-end",
+    },
+    invoiceTitle: {
+      fontSize: 22,
+      fontFamily: f.bold,
+      color: DARK,
+    },
+    metaRow: {
+      flexDirection: "row",
+      gap: 5,
+      marginTop: 3,
+    },
+    metaLabel: {
+      fontSize: 8.5,
+      color: LIGHT,
+    },
+    metaValue: {
+      fontSize: 8.5,
+      color: DARK,
+      fontFamily: f.bold,
+    },
+    statusBadge: {
+      marginTop: 6,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 4,
+      fontSize: 7.5,
+      fontFamily: f.bold,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+    },
+    divider: {
+      height: 1,
+      backgroundColor: BORDER,
+      marginVertical: 14,
+    },
+    billToAddress: {
+      marginTop: 2,
+      lineHeight: 1.35,
+    },
+    billToBox: {
+      backgroundColor: BG,
+      border: "1 solid " + BORDER,
+      borderRadius: 6,
+      padding: 12,
+    },
+    billToLabel: {
+      fontSize: 7.5,
+      fontFamily: f.bold,
+      color: LIGHT,
+      textTransform: "uppercase",
+      letterSpacing: 0.8,
+      marginBottom: 5,
+    },
+    billToName: {
+      fontSize: 11,
+      fontFamily: f.bold,
+      color: DARK,
+    },
+    billToDetail: {
+      fontSize: 8.5,
+      color: MEDIUM,
+      marginTop: 2,
+    },
+    table: {
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: BORDER,
+      overflow: "hidden",
+    },
+    tableHeader: {
+      flexDirection: "row",
+      backgroundColor: BG,
+      borderBottomWidth: 1,
+      borderBottomColor: BORDER,
+      paddingVertical: 7,
+      paddingHorizontal: 10,
+    },
+    tableHeaderCell: {
+      fontSize: 7.5,
+      fontFamily: f.bold,
+      color: MEDIUM,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+    },
+    tableRow: {
+      flexDirection: "row",
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: BORDER,
+    },
+    tableRowLast: {
+      flexDirection: "row",
+      paddingVertical: 8,
+      paddingHorizontal: 10,
+    },
+    tableCellMedium: {
+      fontSize: 9.5,
+      color: MEDIUM,
+    },
+    tableCellBold: {
+      fontSize: 9.5,
+      fontFamily: f.bold,
+      color: DARK,
+    },
+    tableCellDetail: {
+      fontSize: 8,
+      color: MEDIUM,
+      marginTop: 1,
+      lineHeight: 1.25,
+    },
+    colDesc: { flex: 3 },
+    colQty: { flex: 0.8, textAlign: "center" },
+    colPrice: { flex: 1.4, textAlign: "right" },
+    colTotal: { flex: 1.4, textAlign: "right" },
+    totalsContainer: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      marginTop: 12,
+    },
+    totalsBox: {
+      width: 210,
+    },
+    totalsRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingVertical: 2.5,
+    },
+    totalsLabel: {
+      fontSize: 9.5,
+      color: MEDIUM,
+    },
+    totalsValue: {
+      fontSize: 9.5,
+      color: DARK,
+      fontFamily: f.bold,
+    },
+    grandTotalRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingTop: 6,
+      marginTop: 4,
+      borderTopWidth: 1,
+      borderTopColor: BORDER,
+    },
+    grandTotalLabel: {
+      fontSize: 11,
+      fontFamily: f.bold,
+      color: DARK,
+    },
+    grandTotalValue: {
+      fontSize: 13,
+      fontFamily: f.bold,
+      color: PRIMARY,
+    },
+    notesSection: {
+      marginTop: 2,
+    },
+    notesLabel: {
+      fontSize: 7.5,
+      fontFamily: f.bold,
+      color: LIGHT,
+      textTransform: "uppercase",
+      letterSpacing: 0.8,
+      marginBottom: 4,
+    },
+    notesText: {
+      fontSize: 8.5,
+      color: MEDIUM,
+      lineHeight: 1.4,
+    },
+    // Payment Instructions section
+    payBox: {
+      backgroundColor: BG,
+      borderWidth: 1,
+      borderColor: "#C7D2FE",
+      borderRadius: 8,
+      padding: 12,
+    },
+    payHeaderRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    payHeading: {
+      fontSize: 10.5,
+      fontFamily: f.bold,
+      color: DARK,
+    },
+    payRefBadge: {
+      fontSize: 8,
+      fontFamily: f.bold,
+      color: PRIMARY,
+    },
+    payIntro: {
+      fontSize: 8,
+      color: MEDIUM,
+      marginBottom: 8,
+      lineHeight: 1.35,
+    },
+    channelGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    channelCard: {
+      width: "48.5%",
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor: BORDER,
+      borderRadius: 6,
+      padding: 8,
+    },
+    channelTitle: {
+      fontSize: 8.5,
+      fontFamily: f.bold,
+      color: DARK,
+      marginBottom: 3,
+    },
+    channelLine: {
+      fontSize: 7.5,
+      color: MEDIUM,
+      lineHeight: 1.38,
+    },
+    qrRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 8,
+      marginTop: 10,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: BORDER,
+    },
+    qrCard: {
+      flex: 1,
+      alignItems: "center",
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor: BORDER,
+      borderRadius: 6,
+      padding: 8,
+    },
+    qrImage: {
+      width: 76,
+      height: 76,
+      marginVertical: 4,
+    },
+    qrTitle: {
+      fontSize: 8,
+      fontFamily: f.bold,
+      color: DARK,
+      textAlign: "center",
+    },
+    qrCaption: {
+      fontSize: 7,
+      color: LIGHT,
+      textAlign: "center",
+      lineHeight: 1.25,
+    },
+    onlineLinkRow: {
+      marginTop: 8,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    onlineLinkText: {
+      fontSize: 7.5,
+      color: MEDIUM,
+    },
+    onlineLinkUrl: {
+      fontSize: 7.5,
+      color: PRIMARY,
+      textDecoration: "underline",
+    },
+    footer: {
+      marginTop: 4,
+      alignItems: "center",
+    },
+    footerText: {
+      fontSize: 9,
+      color: LIGHT,
+    },
+    footerEmail: {
+      fontSize: 8,
+      color: LIGHT,
+      marginTop: 3,
+    },
   });
+}
+
+const stylesCache: Partial<Record<"latin" | "cjk", ReturnType<typeof buildStyles>>> = {};
+function getStyles(cjk: boolean) {
+  const key = cjk ? "cjk" : "latin";
+  if (!stylesCache[key]) stylesCache[key] = buildStyles(cjk ? CJK_FONTS : LATIN_FONTS);
+  return stylesCache[key]!;
 }
 
 function getStatusStyle(status: string) {
@@ -514,6 +567,12 @@ function getStatusStyle(status: string) {
 }
 
 export function InvoicePDFDocument(props: InvoicePDFProps) {
+  const locale: Locale = isLocale(props.locale) ? props.locale : DEFAULT_LOCALE;
+  const cjk = locale.startsWith("zh");
+  const t = (key: PdfKey, vars?: Record<string, string | number>) => pdfT(locale, key, vars);
+  const safe = (s?: string | null) => pdfSafeText(s, cjk);
+  const styles = getStyles(cjk);
+
   const sender = resolveSender(props.paymentSettings);
   const channels = getEnabledChannels(props.paymentSettings);
   const showPayment =
@@ -522,6 +581,28 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
     (channels.length > 0 || Boolean(props.paymentSettings?.accountNumber));
   const qr = props.qrCodes;
   const hasQrs = Boolean(qr?.sepa || qr?.wise || qr?.wechat);
+  const wiseHandle = channels.find((c) => c.kind === "wise")?.payHandle || "@etiennenicolasba1";
+
+  // Chinese PDFs show the registered Chinese address; other locales keep the Latin one.
+  const brandAddress =
+    cjk && sender.senderAddressCn ? sender.senderAddressCn : sender.senderAddress;
+
+  const statusText = (() => {
+    switch (props.status) {
+      case "draft":
+        return t("pdfStatusDraft");
+      case "sent":
+        return t("awaitingPayment").toUpperCase();
+      case "paid":
+        return t("pdfStatusPaid");
+      case "overdue":
+        return t("paymentOverdue").toUpperCase();
+      case "cancelled":
+        return t("cancelled").toUpperCase();
+      default:
+        return props.status.toUpperCase();
+    }
+  })();
 
   return (
     <Document>
@@ -535,41 +616,31 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
               </Svg>
             </View>
             <View style={styles.brandInfo}>
-              <Text style={styles.brandName}>{pdfSafeText(sender.companyName)}</Text>
-              <Text style={styles.brandTagline}>{pdfSafeText(sender.companyTagline)}</Text>
+              <Text style={styles.brandName}>{safe(sender.companyName)}</Text>
+              <Text style={styles.brandTagline}>{safe(sender.companyTagline)}</Text>
               <Text style={styles.brandContact}>
                 {sender.invoiceEmail}
                 {"\n"}
-                {pdfSafeText(sender.senderAddress)}
+                {safe(brandAddress)}
               </Text>
             </View>
           </View>
           <View style={styles.invoiceMeta}>
-            <Text style={styles.invoiceTitle}>Invoice</Text>
+            <Text style={styles.invoiceTitle}>{t("invoiceTitle")}</Text>
             <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Invoice:</Text>
+              <Text style={styles.metaLabel}>{t("invoiceLabel")}</Text>
               <Text style={styles.metaValue}>{props.invoiceNumber}</Text>
             </View>
             <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Issued:</Text>
-              <Text style={styles.metaValue}>{formatDate(props.issueDate)}</Text>
+              <Text style={styles.metaLabel}>{t("issuedLabel")}</Text>
+              <Text style={styles.metaValue}>{formatDate(props.issueDate, locale)}</Text>
             </View>
             <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Due:</Text>
-              <Text style={styles.metaValue}>{formatDate(props.dueDate)}</Text>
+              <Text style={styles.metaLabel}>{t("dueLabel")}</Text>
+              <Text style={styles.metaValue}>{formatDate(props.dueDate, locale)}</Text>
             </View>
             <View style={[styles.statusBadge, getStatusStyle(props.status)]}>
-              <Text>
-                {(
-                  {
-                    draft: "DRAFT",
-                    sent: "AWAITING PAYMENT",
-                    paid: "PAID",
-                    overdue: "PAYMENT OVERDUE",
-                    cancelled: "CANCELLED",
-                  } as Record<string, string>
-                )[props.status] ?? props.status.toUpperCase()}
-              </Text>
+              <Text>{statusText}</Text>
             </View>
           </View>
         </View>
@@ -578,27 +649,27 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
 
         {/* Bill To */}
         <View style={styles.billToBox}>
-          <Text style={styles.billToLabel}>Bill To</Text>
+          <Text style={styles.billToLabel}>{t("billTo")}</Text>
           <Text style={styles.billToName}>
-            {pdfSafeText(props.clientCompany || props.clientName)}
+            {safe(props.clientCompany || props.clientName)}
           </Text>
           {props.clientCompany &&
             props.clientName &&
             props.clientName !== props.clientCompany && (
               <Text style={styles.billToDetail}>
-                {pdfSafeText(props.clientContact || props.clientName)}
+                {safe(props.clientContact || props.clientName)}
               </Text>
             )}
           {props.clientAddress && (
             <Text style={[styles.billToDetail, styles.billToAddress]}>
-              {pdfSafeText(props.clientAddress)}
+              {safe(props.clientAddress)}
             </Text>
           )}
           {props.clientEmail && (
             <Text style={styles.billToDetail}>{props.clientEmail}</Text>
           )}
           {props.clientPhone && (
-            <Text style={styles.billToDetail}>{pdfSafeText(props.clientPhone)}</Text>
+            <Text style={styles.billToDetail}>{safe(props.clientPhone)}</Text>
           )}
           {props.clientWebsite && (
             <Text style={styles.billToDetail}>{props.clientWebsite}</Text>
@@ -610,10 +681,10 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
         {/* Line Items Table */}
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.tableHeaderCell, styles.colDesc]}>Description</Text>
-            <Text style={[styles.tableHeaderCell, styles.colQty]}>Qty</Text>
-            <Text style={[styles.tableHeaderCell, styles.colPrice]}>Unit Price</Text>
-            <Text style={[styles.tableHeaderCell, styles.colTotal]}>Total</Text>
+            <Text style={[styles.tableHeaderCell, styles.colDesc]}>{t("pdfDescription")}</Text>
+            <Text style={[styles.tableHeaderCell, styles.colQty]}>{t("pdfQty")}</Text>
+            <Text style={[styles.tableHeaderCell, styles.colPrice]}>{t("pdfUnitPrice")}</Text>
+            <Text style={[styles.tableHeaderCell, styles.colTotal]}>{t("pdfTotal")}</Text>
           </View>
           {props.items.map((item, idx) => (
             <View
@@ -638,11 +709,11 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                   return (
                     <>
                       <Text style={styles.tableCellBold}>
-                        {pdfSafeText(rawTitle)}
+                        {safe(rawTitle)}
                       </Text>
                       {rawDetail ? (
                         <Text style={styles.tableCellDetail}>
-                          {pdfSafeText(rawDetail)}
+                          {safe(rawDetail)}
                         </Text>
                       ) : null}
                     </>
@@ -666,19 +737,19 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
         <View style={styles.totalsContainer}>
           <View style={styles.totalsBox}>
             <View style={styles.totalsRow}>
-              <Text style={styles.totalsLabel}>Subtotal</Text>
+              <Text style={styles.totalsLabel}>{t("pdfSubtotal")}</Text>
               <Text style={styles.totalsValue}>
                 {formatMoney(props.subtotal, props.currency)}
               </Text>
             </View>
             <View style={styles.totalsRow}>
-              <Text style={styles.totalsLabel}>Tax ({props.taxRate}%)</Text>
+              <Text style={styles.totalsLabel}>{t("taxLabel", { rate: props.taxRate })}</Text>
               <Text style={styles.totalsValue}>
                 {formatMoney(props.taxAmount, props.currency)}
               </Text>
             </View>
             <View style={styles.grandTotalRow}>
-              <Text style={styles.grandTotalLabel}>Grand Total</Text>
+              <Text style={styles.grandTotalLabel}>{t("grandTotal")}</Text>
               <Text style={styles.grandTotalValue}>
                 {formatMoney(props.total, props.currency)}
               </Text>
@@ -691,8 +762,8 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
           <View>
             <View style={styles.divider} />
             <View style={styles.notesSection}>
-              <Text style={styles.notesLabel}>Notes</Text>
-              <Text style={styles.notesText}>{pdfSafeText(props.notes)}</Text>
+              <Text style={styles.notesLabel}>{t("pdfNotes")}</Text>
+              <Text style={styles.notesText}>{safe(props.notes)}</Text>
             </View>
           </View>
         )}
@@ -703,14 +774,13 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
             <View style={styles.divider} />
             <View style={styles.payBox}>
               <View style={styles.payHeaderRow}>
-                <Text style={styles.payHeading}>Payment Instructions</Text>
+                <Text style={styles.payHeading}>{t("howToPay")}</Text>
                 <Text style={styles.payRefBadge}>
-                  Reference: Invoice {props.invoiceNumber}
+                  {t("pdfReferenceLine", { number: props.invoiceNumber })}
                 </Text>
               </View>
               <Text style={styles.payIntro}>
-                {pdfSafeText(props.paymentSettings?.instructions) ||
-                  "Choose your preferred payment rail below. Always include the invoice number as your payment reference."}
+                {safe(props.paymentSettings?.instructions) || t("defaultInstructions")}
               </Text>
 
               {channels.length > 0 ? (
@@ -720,9 +790,9 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                     .map((ch) => (
                       <View key={ch.id} style={styles.channelCard}>
                         <Text style={styles.channelTitle}>
-                          {channelPdfLabel(ch)}
+                          {channelPdfLabel(ch, locale, cjk)}
                         </Text>
-                        {channelPdfLines(ch, props.invoiceNumber).map(
+                        {channelPdfLines(ch, props.invoiceNumber, locale, cjk).map(
                           (line, i) => (
                             <Text key={i} style={styles.channelLine}>
                               {line}
@@ -736,17 +806,17 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                 <View style={styles.channelCard}>
                   {props.paymentSettings?.accountName && (
                     <Text style={styles.channelLine}>
-                      Account Holder: {pdfSafeText(props.paymentSettings.accountName)}
+                      {t("accountHolder")}: {safe(props.paymentSettings.accountName)}
                     </Text>
                   )}
                   {props.paymentSettings?.bankName && (
                     <Text style={styles.channelLine}>
-                      Bank: {pdfSafeText(props.paymentSettings.bankName)}
+                      {t("bank")}: {safe(props.paymentSettings.bankName)}
                     </Text>
                   )}
                   {props.paymentSettings?.accountNumber && (
                     <Text style={styles.channelLine}>
-                      Account / IBAN: {props.paymentSettings.accountNumber}
+                      {t("accountIban")}: {props.paymentSettings.accountNumber}
                     </Text>
                   )}
                   {props.paymentSettings?.swiftBic && (
@@ -761,32 +831,36 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
                 <View style={styles.qrRow}>
                   {qr?.sepa && (
                     <View style={styles.qrCard}>
-                      <Text style={styles.qrTitle}>SEPA EPC QR (EUR)</Text>
+                      <Text style={styles.qrTitle}>{t("pdfQrSepaTitle")}</Text>
                       <Image src={qr.sepa} style={styles.qrImage} />
                       <Text style={styles.qrCaption}>
                         {typeof qr.sepaAmountEur === "number"
-                          ? `Pre-filled: ${formatMoney(qr.sepaAmountEur, "EUR")}`
-                          : "Scan in EU banking app"}
+                          ? t("pdfQrPrefilled", {
+                              amount: formatMoney(qr.sepaAmountEur, "EUR"),
+                            })
+                          : t("pdfQrScanEu")}
                       </Text>
                     </View>
                   )}
                   {qr?.wechat && (
                     <View style={styles.qrCard}>
-                      <Text style={styles.qrTitle}>WeChat Pay (CNY)</Text>
+                      <Text style={styles.qrTitle}>{t("pdfQrWechatTitle")}</Text>
                       <Image src={qr.wechat} style={styles.qrImage} />
                       <Text style={styles.qrCaption}>
                         {typeof qr.wechatAmountCny === "number"
-                          ? `Scan in WeChat: ${formatMoney(qr.wechatAmountCny, "CNY")}`
-                          : "Scan in WeChat (Etia)"}
+                          ? t("pdfQrScanWechat", {
+                              amount: formatMoney(qr.wechatAmountCny, "CNY"),
+                            })
+                          : t("pdfQrScanWechatDefault")}
                       </Text>
                     </View>
                   )}
                   {qr?.wise && (
                     <View style={styles.qrCard}>
-                      <Text style={styles.qrTitle}>Wise Direct Pay</Text>
+                      <Text style={styles.qrTitle}>{t("pdfQrWiseTitle")}</Text>
                       <Image src={qr.wise} style={styles.qrImage} />
                       <Text style={styles.qrCaption}>
-                        @etiennenicolasba1 (Multi-currency)
+                        {wiseHandle} {t("pdfMultiCurrency")}
                       </Text>
                     </View>
                   )}
@@ -795,9 +869,7 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
 
               {props.publicUrl && (
                 <View style={styles.onlineLinkRow}>
-                  <Text style={styles.onlineLinkText}>
-                    Interactive payment page (copy details & switch currency):
-                  </Text>
+                  <Text style={styles.onlineLinkText}>{t("pdfInteractivePage")}</Text>
                   <Link src={props.publicUrl} style={styles.onlineLinkUrl}>
                     {props.publicUrl}
                   </Link>
@@ -810,7 +882,7 @@ export function InvoicePDFDocument(props: InvoicePDFProps) {
         {/* Footer */}
         <View style={styles.divider} />
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Thank you for your business!</Text>
+          <Text style={styles.footerText}>{t("thankYou")}</Text>
           <Text style={styles.footerEmail}>
             {sender.invoiceEmail}  |  space.oookea.com
           </Text>

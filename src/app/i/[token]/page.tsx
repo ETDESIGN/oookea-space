@@ -70,7 +70,7 @@ export default function PublicInvoicePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = use(params);
-  const { t, formatDate } = useT();
+  const { t, formatDate, locale } = useT();
   const [generatingPDF, setGeneratingPDF] = useState(false);
 
   const data = useQuery(api.invoices.getPublicInvoice, { shareToken: token });
@@ -109,6 +109,7 @@ export default function PublicInvoicePage({
           issueDate={invoice.issueDate}
           dueDate={invoice.dueDate}
           status={invoice.status}
+          locale={locale}
           clientName={client?.name || "Client"}
           clientEmail={client?.email}
           clientCompany={client?.company}

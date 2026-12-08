@@ -73,7 +73,7 @@ export default function InvoiceDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { user } = useAuth();
-  const { t, formatDate } = useT();
+  const { t, formatDate, locale } = useT();
   const { id } = use(params);
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -147,6 +147,7 @@ export default function InvoiceDetailPage({
           issueDate={invoice.issueDate}
           dueDate={invoice.dueDate}
           status={invoice.status}
+          locale={locale}
           clientName={(client as any)?.name || user?.name || "Client"}
           clientEmail={(client as any)?.email || user?.email || ""}
           clientCompany={(client as any)?.company || user?.company}
