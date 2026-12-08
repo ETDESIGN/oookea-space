@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { convertAmount, type FxQuote } from "@/components/invoices/currency";
+import { convertAmount, type FxQuote } from "@/lib/currency";
 
 export type PaymentChannelKind =
   | "sepa"

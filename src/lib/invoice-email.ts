@@ -6,7 +6,7 @@ import {
   type PaymentChannel,
   type PaymentSettingsDoc,
 } from "@/lib/payment-qr";
-import type { FxQuote } from "@/components/invoices/currency";
+import type { FxQuote } from "@/lib/currency";
 
 export interface BuildInvoiceEmailInput {
   invoice: {

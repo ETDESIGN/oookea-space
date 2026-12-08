@@ -13,33 +13,13 @@ import { api } from "../../../convex/_generated/api";
  * under-values the invoice.
  */
 
-export const DISPLAY_CURRENCIES = ["CNY", "USD", "EUR", "HKD"] as const;
-const STORAGE_KEY = "oookea_display_currency";
+import { DISPLAY_CURRENCIES, convertAmount, type FxQuote } from "@/lib/currency";
 
-export type FxQuote = {
-  pairs: Record<string, number>;
-  margin: number;
-  providers: string[];
-  fetchedAt: number;
-  stale: boolean;
-} | null;
+export { DISPLAY_CURRENCIES, convertAmount, type FxQuote };
+const STORAGE_KEY = "oookea_display_currency";
 
 export function useFxQuote(token: string): FxQuote {
   return useQuery(api.projects.getQuoteTable, token ? { token } : "skip") as FxQuote;
-}
-
-/** Convert with the protected pair table. Returns null when the pair is unknown. */
-export function convertAmount(
-  amount: number,
-  from: string,
-  to: string,
-  quote: FxQuote
-): number | null {
-  if (!quote?.pairs) return null;
-  if (from === to) return amount;
-  const rate = quote.pairs[`${from}>${to}`];
-  if (!rate) return null;
-  return Math.ceil(amount * rate * 100) / 100;
 }
 
 export function useDisplayCurrency(fallback: string) {
